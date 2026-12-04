@@ -19,6 +19,8 @@ Editor de video **ligero y rápido que funciona 100% en el navegador**. Tus arch
 - **Inspector por secciones** plegables con "Restablecer" por sección y doble clic en un deslizador para volver a su valor por defecto.
 - **Vista previa** en tiempo real sobre `<canvas>` con el mismo renderizador que la exportación.
 - **Deshacer/rehacer** ilimitado (100 pasos), con un solo paso por gesto de arrastre.
+- **Autoguardado**: el proyecto y sus medios se guardan solos en el navegador (IndexedDB) y se recuperan al volver a abrir la página, incluso después de cerrar el equipo. Indicador de estado en la barra superior.
+- **Archivo de proyecto portable**: *Guardar copia* descarga un `.zip` con el proyecto y sus medios; *Abrir* lo recupera en cualquier otro equipo o navegador. *Nuevo* empieza un proyecto vacío.
 - **Exportación** con precisión de fotograma, más rápida que tiempo real, con barra de progreso y cancelación.
 - Resoluciones 1080p, 720p, vertical 9:16 y cuadrado 1:1; 24/25/30/60 fps.
 
@@ -87,6 +89,7 @@ src/
 ├── core/        Modelo y lógica pura (sin DOM): proyecto, timeline, store con deshacer, tiempo
 ├── engine/      Composición de fotogramas (compartida por vista previa y exportación) y reproducción
 ├── media/       Importación y lectura de metadatos/miniaturas de archivos locales
+├── persistence/ Autoguardado (IndexedDB), instantáneas del proyecto y archivo .zip portable
 ├── export/      Plan de fotogramas, mezcla de audio offline, codificación con WebCodecs
 ├── app/         Estado de la aplicación y capa de comandos (única vía para modificar el proyecto)
 ├── ui/          Componentes de interfaz (toolbar, medios, vista previa, inspector, timeline)
@@ -110,6 +113,8 @@ GitHub Actions (`.github/workflows/ci.yml`) ejecuta en cada push a `main` y en c
 
 ## Limitaciones conocidas
 
-- El proyecto no se guarda entre sesiones (los archivos se referencian en memoria). Es una mejora natural usando IndexedDB/OPFS.
+- El autoguardado es local a cada navegador y equipo: para continuar en otro equipo usa *Guardar copia* / *Abrir*. Una sincronización en la nube requeriría un backend o un servicio de almacenamiento.
+- El historial de deshacer no se conserva al recargar.
+- El archivo de proyecto `.zip` admite hasta 4 GB en total (sin ZIP64).
 - Sin transiciones entre clips (los fundidos cubren el caso más común) ni fotogramas clave/animaciones.
 - Al cambiar la velocidad el tono del audio cambia (como en una cinta); la vista previa y la exportación suenan igual.

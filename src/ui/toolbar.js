@@ -1,5 +1,7 @@
 import { h } from './dom.js';
 import { iconButton, icons } from './icons.js';
+import { createProjectMenu } from './projectMenu.js';
+import { createSaveStatus } from './saveStatus.js';
 
 function labeledButton(icon, label, title, onClick) {
   const button = h('button', { type: 'button', class: 'btn btn--ghost btn--labeled', title, onClick });
@@ -23,8 +25,8 @@ function select(options, current, onChange, label) {
   );
 }
 
-/** Barra superior: historial, edición, ajustes del proyecto y exportación. */
-export function mountToolbar(container, { state, commands, onExport }) {
+/** Barra superior: proyecto, historial, edición, estado de guardado, ajustes y exportación. */
+export function mountToolbar(container, { state, commands, session, onExport }) {
   const undo = iconButton('undo', 'Deshacer (Ctrl+Z)', commands.undo);
   const redo = iconButton('redo', 'Rehacer (Ctrl+Shift+Z)', commands.redo);
   const del = iconButton('trash', 'Eliminar clip (Supr)', commands.deleteSelected);
@@ -33,6 +35,7 @@ export function mountToolbar(container, { state, commands, onExport }) {
 
   container.append(
     h('div', { class: 'brand' }, h('span', { class: 'brand__mark' }, '▶'), 'EdiThor', h('b', {}, 'Video')),
+    createProjectMenu({ state, session }),
     h('div', { class: 'toolbar__group' }, undo, redo),
     h(
       'div',
@@ -42,6 +45,7 @@ export function mountToolbar(container, { state, commands, onExport }) {
       labeledButton('text', 'Texto', 'Añadir texto en el cabezal (T)', () => commands.addText()),
     ),
     h('div', { class: 'toolbar__spacer' }),
+    createSaveStatus({ state }),
     settingsSlot,
     exportBtn,
   );
