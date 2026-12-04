@@ -40,6 +40,11 @@ project = {
 | `export/exporter.js` | Bucle de exportación fotograma a fotograma con contrapresión del codificador. |
 | `export/clipFrames.js` | Decodificación secuencial de fotogramas por clip (abre/cierra decodificadores sólo cuando el clip está activo). |
 | `export/audioMix.js` | Mezcla de audio con `OfflineAudioContext`. |
+| `persistence/snapshot.js` | Proyecto ⇄ instantánea serializable (sin `file`/`url`); descarta assets sin archivo al restaurar. |
+| `persistence/autosave.js` | Autoguardado con espera (800 ms): guarda cada medio una vez, luego la instantánea, y elimina medios huérfanos. |
+| `persistence/localRepo.js`, `persistence/idb.js` | Almacén IndexedDB (`project` y `media`) y petición de almacenamiento persistente. |
+| `persistence/projectFile.js`, `persistence/zip/*` | Archivo portable: ZIP sin compresión (`project.json` + `media/<assetId>/<nombre>`), escrito y leído por partes sin cargar los videos en memoria. |
+| `app/projectSession.js` | Restaurar al abrir, nuevo proyecto, guardar copia y abrir archivo. |
 | `app/commands.js` | Traduce acciones de usuario a operaciones del timeline. |
 | `ui/*` | Componentes; cada uno expone `mountX(container, context)`. |
 
@@ -54,3 +59,11 @@ project = {
 1. Lógica pura en `core/` (con su prueba en `tests/`).
 2. Un comando en `app/commands.js`.
 3. Un control en `ui/` que llame al comando.
+
+## Persistencia
+
+- Al arrancar, `projectSession.restore()` lee la instantánea y los medios de IndexedDB, reconstruye las URLs `blob:` y
+  reemplaza el proyecto con `store.reset()` (sin historial). Después empieza el autoguardado.
+- Cada cambio del store programa un guardado. Al ocultar la pestaña (cerrar el portátil, cambiar de app) se guarda al momento.
+- Formato de la instantánea: `{ format: 'edithor-project', version: 1, savedAt, project }`. Al cambiar el modelo, subir `version`
+  y migrar en `fromSnapshot`.

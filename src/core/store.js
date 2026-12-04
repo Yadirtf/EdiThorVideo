@@ -70,6 +70,15 @@ export function createStore(initialState, { historyLimit = 0 } = {}) {
     notify();
   }
 
+  /** Reemplaza el estado y borra el historial (p. ej. al abrir otro proyecto). */
+  function reset(next) {
+    past = [];
+    future = [];
+    gestureOpen = false;
+    state = next;
+    notify();
+  }
+
   function subscribe(fn) {
     subscribers.add(fn);
     return () => subscribers.delete(fn);
@@ -79,6 +88,7 @@ export function createStore(initialState, { historyLimit = 0 } = {}) {
     get: () => state,
     set,
     setEverywhere,
+    reset,
     subscribe,
     beginGesture,
     endGesture,

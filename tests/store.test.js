@@ -81,4 +81,13 @@ describe('store: gestos y deshacer', () => {
     store.undo();
     expect(store.get()).toBe(5);
   });
+
+  it('reset reemplaza el estado y borra el historial', () => {
+    const store = createStore(1, { historyLimit: 10 });
+    store.set(2);
+    store.reset(5);
+    expect(store.get()).toBe(5);
+    expect(store.canUndo()).toBe(false);
+    expect(store.canRedo()).toBe(false);
+  });
 });

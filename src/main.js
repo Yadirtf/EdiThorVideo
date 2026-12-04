@@ -5,6 +5,7 @@ import './styles/timeline.css';
 
 import { createAppState } from './app/state.js';
 import { createCommands } from './app/commands.js';
+import { createProjectSession } from './app/projectSession.js';
 import { createPlayback } from './engine/playback.js';
 import { mountToolbar } from './ui/toolbar.js';
 import { mountMediaPanel } from './ui/mediaPanel.js';
@@ -28,7 +29,8 @@ const playback = createPlayback({
 });
 
 const commands = createCommands({ ...state, playback });
-const context = { state, commands, playback, canvas };
+const session = createProjectSession({ ...state, playback });
+const context = { state, commands, session, playback, canvas };
 const exportDialog = createExportDialog(context);
 
 mountToolbar($('#toolbar'), { ...context, onExport: () => exportDialog.open() });
@@ -41,9 +43,17 @@ bindShortcuts(context);
 
 state.project.subscribe(() => playback.refresh());
 playback.seek(0);
+session.restore();
 
 // Evita que soltar un archivo fuera de las zonas de importación abra el archivo y se pierda el proyecto.
 ['dragover', 'drop'].forEach((type) => window.addEventListener(type, (e) => e.preventDefault()));
+// El proyecto se autoguarda; sólo se avisa si queda un guardado pendiente al cerrar.
 window.addEventListener('beforeunload', (e) => {
-  if (state.project.get().clips.length) e.preventDefault();
+  if (session.hasUnsavedChanges()) {
+    session.flush();
+    e.preventDefault();
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') session.flush();
 });
