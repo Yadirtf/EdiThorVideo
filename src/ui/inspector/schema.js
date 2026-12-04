@@ -1,4 +1,4 @@
-import { TRANSFORM, FRAMING, COLOR, FADES, AUDIO, TIMING, TEXT_STYLE } from '../../core/clipProps.js';
+import { SCALE_LIMITS, TRANSFORM, FRAMING, COLOR, FADES, AUDIO, TIMING, TEXT_STYLE } from '../../core/clipProps.js';
 import { FONT_FAMILIES } from '../../core/textPresets.js';
 
 /*
@@ -52,7 +52,7 @@ export const SECTIONS = [
         { label: 'Arriba', patch: { x: 0, y: -0.35 } },
         { label: 'Abajo', patch: { x: 0, y: 0.35 } },
       ] }],
-      range('Escala', 'scale', 0.1, 3, 0.01, pct, 1),
+      range('Escala', 'scale', SCALE_LIMITS.min, SCALE_LIMITS.max, 0.01, pct, 1),
       range('Rotación', 'rotation', -180, 180, 1, deg, 0),
       ['toggles', { label: 'Voltear', toggles: [
         { key: 'flipX', label: '⇋ H', title: 'Voltear horizontalmente' },

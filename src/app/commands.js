@@ -85,6 +85,15 @@ export function createCommands({ project, ui, events, playback }) {
   /** Cambia la velocidad del clip ajustando su duración en el timeline. */
   const setSpeed = (clipId, speed) => project.set((p) => tl.setClipSpeed(p, clipId, speed));
 
+  /** Restablece un grupo de propiedades (incluida la velocidad) en un único paso de deshacer. */
+  function resetProps(clipId, defaults) {
+    const { speed, ...patch } = defaults;
+    project.beginGesture();
+    project.set((p) => tl.updateClip(p, clipId, patch));
+    if (speed != null) project.set((p) => tl.setClipSpeed(p, clipId, speed));
+    project.endGesture();
+  }
+
   /** Cierra una edición continua pendiente (p. ej. al cambiar de clip en el inspector). */
   const endEdit = () => project.endGesture();
 
@@ -110,6 +119,7 @@ export function createCommands({ project, ui, events, playback }) {
     updateClip,
     endEdit,
     setSpeed,
+    resetProps,
     updateSettings,
     toggleTrack,
     addTrack,

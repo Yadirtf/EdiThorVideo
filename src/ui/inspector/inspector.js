@@ -23,9 +23,7 @@ function buildSection(section, clip, commands) {
         title: 'Restablecer sección',
         onClick: (e) => {
           e.preventDefault();
-          const { speed, ...patch } = section.defaults;
-          commands.updateClip(clip.id, patch);
-          if (speed != null && clip.speed !== speed) commands.setSpeed(clip.id, speed);
+          commands.resetProps(clip.id, section.defaults);
         },
       }, 'Restablecer');
   const details = h(

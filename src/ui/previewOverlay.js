@@ -94,16 +94,19 @@ export function mountPreviewOverlay(stage, canvas, { state, commands, playback }
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       showGuides();
       if (moved) commands.endEdit();
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   }
 
   overlay.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
+    overlay.setPointerCapture(event.pointerId);
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const handle = event.target.dataset.handle;
     const selected = selectedVisibleClip();

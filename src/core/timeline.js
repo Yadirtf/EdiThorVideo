@@ -97,8 +97,9 @@ export function splitClip(project, clipId, time) {
   if (cut < MIN_CLIP_DURATION - EPS || clip.duration - cut < MIN_CLIP_DURATION - EPS) {
     return { project, newClipId: null };
   }
-  const left = { ...clip, duration: cut };
-  const right = { ...clip, id: uid('clip'), start: time, offset: clip.offset + cut * clipSpeed(clip), duration: clip.duration - cut };
+  // El fundido de salida queda en la pieza derecha y el de entrada en la izquierda (sin bache en el corte).
+  const left = { ...clip, duration: cut, fadeOut: 0 };
+  const right = { ...clip, id: uid('clip'), start: time, offset: clip.offset + cut * clipSpeed(clip), duration: clip.duration - cut, fadeIn: 0 };
   const clips = project.clips.flatMap((c) => (c.id === clipId ? [left, right] : [c]));
   return { project: { ...project, clips }, newClipId: right.id };
 }

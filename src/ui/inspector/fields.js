@@ -25,7 +25,8 @@ export function rangeField({ label, key, min, max, step, reset, format = (v) => 
   return {
     el: row(label, input, out),
     sync(clip) {
-      keepFocus(input, () => (input.value = clip[key]));
+      // Un deslizador no tiene cursor de texto: siempre se sincroniza (p. ej. tras deshacer).
+      input.value = clip[key];
       out.textContent = format(clip[key]);
     },
   };

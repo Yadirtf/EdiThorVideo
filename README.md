@@ -10,9 +10,14 @@ Editor de video **ligero y rápido que funciona 100% en el navegador**. Tus arch
 - **Timeline multipista**: pistas de video (capas superpuestas), texto y audio; añadir pistas nuevas.
 - **Mover** clips entre pistas con imán (snap) a bordes y al cabezal.
 - **Recortar** (trim) arrastrando los bordes y **dividir** en el cabezal.
-- **Textos superpuestos**: contenido multilínea, tamaño, color, fondo, negrita, opacidad y posición.
-- **Transformaciones** por clip: escala, posición y opacidad; **volumen** por clip; silenciar/ocultar pistas.
-- **Vista previa** en tiempo real sobre `<canvas>`.
+- **Manipulación directa en la vista previa**: clic para seleccionar, arrastrar para mover (con imán al centro), esquinas para escalar y asa superior para rotar (`Shift`: pasos de 15°). Doble clic en un texto para editarlo.
+- **Textos**: plantillas (Título, Subtítulo, Tercio inferior, Contorno), contenido multilínea, fuente, tamaño, negrita/cursiva/sombra, alineación, color, fondo y contorno.
+- **Imagen y video**: escala, rotación, voltear H/V, opacidad, encaje (ajustar / rellenar / estirar), esquinas redondeadas y filtros de color (brillo, contraste, saturación, blanco y negro, sepia, desenfoque).
+- **Fundidos** de entrada y salida (imagen, sonido y texto).
+- **Velocidad** de 0.25x a 4x en clips de video y audio (el clip se alarga o acorta en el timeline).
+- **Volumen** por clip; silenciar/ocultar pistas.
+- **Inspector por secciones** plegables con "Restablecer" por sección y doble clic en un deslizador para volver a su valor por defecto.
+- **Vista previa** en tiempo real sobre `<canvas>` con el mismo renderizador que la exportación.
 - **Deshacer/rehacer** ilimitado (100 pasos), con un solo paso por gesto de arrastre.
 - **Exportación** con precisión de fotograma, más rápida que tiempo real, con barra de progreso y cancelación.
 - Resoluciones 1080p, 720p, vertical 9:16 y cuadrado 1:1; 24/25/30/60 fps.
@@ -106,4 +111,5 @@ GitHub Actions (`.github/workflows/ci.yml`) ejecuta en cada push a `main` y en c
 ## Limitaciones conocidas
 
 - El proyecto no se guarda entre sesiones (los archivos se referencian en memoria). Es una mejora natural usando IndexedDB/OPFS.
-- Sin transiciones ni filtros de color todavía; el renderizador está preparado para añadirlos por clip.
+- Sin transiciones entre clips (los fundidos cubren el caso más común) ni fotogramas clave/animaciones.
+- Al cambiar la velocidad el tono del audio cambia (como en una cinta); la vista previa y la exportación suenan igual.

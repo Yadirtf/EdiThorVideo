@@ -3,6 +3,8 @@
  * Todas las coordenadas están en píxeles del lienzo de salida.
  */
 
+import { SCALE_LIMITS } from '../core/clipProps.js';
+
 const CENTER_SNAP = 0.012;
 const ANGLE_SNAP = 15;
 
@@ -20,7 +22,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export function scaleFromHandle(startScale, center, from, to) {
   const base = distance(center, from);
   if (base < 1) return startScale;
-  return Math.min(5, Math.max(0.05, (startScale * distance(center, to)) / base));
+  return Math.min(SCALE_LIMITS.max, Math.max(SCALE_LIMITS.min, (startScale * distance(center, to)) / base));
 }
 
 /** Rotación en grados según el giro del puntero alrededor del centro (con imán cada 15° si `snap`). */

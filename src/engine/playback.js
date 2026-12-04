@@ -46,6 +46,8 @@ export function createPlayback({ canvas, getProject, onTime = () => {}, onStateC
     const el = pool.mediaFor(clip, asset);
     const target = sourceTimeAt(clip, active ? time : clip.start);
     el.volume = clamp((clip.volume ?? 1) * (active ? fadeFactor(clip, time) : 1), 0, 1);
+    // Sin corrección de tono, igual que en la exportación (que remuestrea el audio).
+    el.preservesPitch = false;
     if (el.playbackRate !== clipSpeed(clip)) el.playbackRate = clipSpeed(clip);
     el.muted = Boolean(getTrack(project, clip.trackId)?.muted);
     if (active && playing) {

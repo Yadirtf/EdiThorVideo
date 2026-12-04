@@ -29,12 +29,13 @@ export function textBox(ctx, clip, canvasW, canvasH) {
   ctx.font = textFont(clip);
   const textWidth = Math.max(...lines.map((line) => ctx.measureText(line).width));
   ctx.restore();
-  const padX = size * 0.4;
+  const stroke = (clip.strokeWidth ?? 0) * (clip.scale ?? 1);
+  const padX = size * 0.4 + stroke;
   return {
     cx: canvasW / 2 + (clip.x ?? 0) * canvasW,
     cy: canvasH / 2 + (clip.y ?? 0) * canvasH,
     width: textWidth + padX * 2,
-    height: lines.length * lineHeight + size * 0.3,
+    height: lines.length * lineHeight + size * 0.3 + stroke * 2,
     rotation: clip.rotation ?? 0,
     lines,
     lineHeight,

@@ -66,3 +66,32 @@ describe('velocidad en la exportación', () => {
     expect(schedule.find((e) => e.clipId === audioClip.id)).toMatchObject({ speed: 2, fadeIn: 1, fadeOut: 0.5 });
   });
 });
+
+import { gainEnvelope } from '../src/export/audioMix.js';
+
+describe('gainEnvelope', () => {
+  const base = { when: 10, duration: 10, gain: 0.8 };
+  it('sin fundidos mantiene el volumen', () => {
+    expect(gainEnvelope({ ...base, fadeIn: 0, fadeOut: 0 })).toEqual([
+      { time: 10, value: 0.8 },
+      { time: 20, value: 0.8 },
+    ]);
+  });
+  it('fundidos de entrada y salida', () => {
+    const points = gainEnvelope({ ...base, fadeIn: 2, fadeOut: 4 });
+    expect(points.map((p) => p.time)).toEqual([10, 12, 16, 20]);
+    expect(points.map((p) => p.value)).toEqual([0, 0.8, 0.8, 0]);
+  });
+  it('fundidos solapados alcanzan el mismo pico que la vista previa', () => {
+    const points = gainEnvelope({ when: 0, duration: 2, gain: 1, fadeIn: 2, fadeOut: 2 });
+    expect(points).toEqual([
+      { time: 0, value: 0 },
+      { time: 1, value: 0.5 },
+      { time: 2, value: 0 },
+    ]);
+  });
+  it('fundido más largo que el clip empieza bajo', () => {
+    const [first] = gainEnvelope({ when: 0, duration: 2, gain: 1, fadeIn: 0, fadeOut: 4 });
+    expect(first.value).toBeCloseTo(0.5);
+  });
+});

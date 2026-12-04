@@ -15,7 +15,10 @@ project = {
 
 - `start`: posición en el timeline (segundos). `duration`: duración en el timeline.
 - `offset`: punto de entrada dentro del archivo fuente. El tiempo fuente en el instante `t` es `offset + (t - start)`.
-- `x`, `y`: desplazamiento relativo al lienzo (−0.5 … 0.5). `scale`: sobre el encaje "contain".
+- `x`, `y`: desplazamiento relativo al lienzo (−0.5 … 0.5). `scale`: sobre el modo de encaje (`fit`).
+- `speed`: segundos de fuente por segundo de timeline. Tiempo fuente = `offset + (t - start) * speed`.
+- Las propiedades editables y sus valores por defecto están en `core/clipProps.js`, agrupadas por capacidad
+  (transformar, encuadre, color, fundidos, audio, velocidad, estilo de texto).
 - Una pista no admite clips solapados (`findFreeStart` busca el hueco libre más cercano).
 
 ## Módulos
@@ -25,7 +28,13 @@ project = {
 | `core/project.js` | Fábricas de proyecto, pistas, assets y clips. |
 | `core/timeline.js` | Operaciones puras: añadir, mover, recortar, dividir, eliminar, consultas. |
 | `core/store.js` | Store inmutable con suscripción, historial y gestos. |
+| `core/clipProps.js` | Valores por defecto de cada grupo de propiedades y qué grupos tiene cada tipo de clip. |
+| `core/textPresets.js` | Plantillas de texto y fuentes disponibles. |
 | `engine/renderer.js` | Compone un fotograma en un canvas a partir de cualquier fuente dibujable. |
+| `engine/boxes.js`, `engine/hitTest.js` | Caja (centro, tamaño, rotación) de cada clip y detección del clip bajo el puntero; compartidas por el dibujo y la vista previa. |
+| `engine/effects.js` | Fundidos y cadena de filtros de color. |
+| `ui/previewOverlay.js`, `ui/transformMath.js` | Manipulación directa (mover, escalar, rotar) en la vista previa. |
+| `ui/inspector/schema.js` | Esquema declarativo de secciones y campos del inspector. |
 | `engine/playback.js` | Reloj maestro, sincronización de `<video>/<audio>` (corrige deriva > 250 ms), precarga de clips próximos. |
 | `engine/elementPool.js` | Ciclo de vida de los elementos multimedia de la vista previa. |
 | `export/exporter.js` | Bucle de exportación fotograma a fotograma con contrapresión del codificador. |
@@ -36,7 +45,12 @@ project = {
 
 ## Cómo añadir una funcionalidad
 
+**Una propiedad nueva de clip** (p. ej. un filtro):
+1. Su valor por defecto en el grupo correspondiente de `core/clipProps.js`.
+2. Una línea en `ui/inspector/schema.js` (el control se genera solo).
+3. Si afecta al dibujo, usarla en `engine/` (vista previa y exportación lo heredan).
+
+**Una operación nueva de edición**:
 1. Lógica pura en `core/` (con su prueba en `tests/`).
 2. Un comando en `app/commands.js`.
 3. Un control en `ui/` que llame al comando.
-4. Si afecta al dibujo, ampliar `engine/renderer.js`: la vista previa y la exportación lo heredan.

@@ -220,3 +220,13 @@ describe('timeline: findFreeTrack', () => {
     expect(tl.findFreeTrack(project, 'video', 0, 1).name).toBe('V2');
   });
 });
+
+describe('timeline: dividir con fundidos', () => {
+  it('no deja un fundido en el punto de corte', () => {
+    const { project, videoClip } = sampleProject();
+    const faded = tl.updateClip(project, videoClip.id, { fadeIn: 1, fadeOut: 1 });
+    const { project: split, newClipId } = tl.splitClip(faded, videoClip.id, 5);
+    expect(tl.getClip(split, videoClip.id)).toMatchObject({ fadeIn: 1, fadeOut: 0 });
+    expect(tl.getClip(split, newClipId)).toMatchObject({ fadeIn: 0, fadeOut: 1 });
+  });
+});

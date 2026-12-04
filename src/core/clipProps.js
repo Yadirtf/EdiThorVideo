@@ -7,6 +7,9 @@
 /** Transformación espacial (posición relativa al lienzo, escala, rotación en grados, espejo). */
 export const TRANSFORM = { x: 0, y: 0, scale: 1, rotation: 0, flipX: false, flipY: false, opacity: 1 };
 
+/** Límites de escala compartidos por el inspector y la manipulación en la vista previa. */
+export const SCALE_LIMITS = { min: 0.05, max: 5 };
+
 /** Cómo encaja la imagen/video en el lienzo y forma de las esquinas (radio en % del lado menor). */
 export const FRAMING = { fit: 'contain', radius: 0 };
 
