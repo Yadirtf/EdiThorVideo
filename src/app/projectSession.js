@@ -13,12 +13,13 @@ export function createProjectSession({ project, ui, events, playback, repo = cre
   const notify = (message, kind = 'info') => events.emit('toast', { message, kind });
   const autosave = createAutosave({ store: project, repo, onStatus: (s) => events.emit('save-status', s) });
 
-  /** Sustituye el proyecto en pantalla y libera las URLs del anterior. */
-  function replaceProject(next) {
+  /** Sustituye el proyecto en pantalla y libera las URLs del anterior. `source`: 'restore' | 'new' | 'file' | 'drive'. */
+  function replaceProject(next, source) {
     const previous = Object.values(project.get().assets);
     ui.set((s) => ({ ...s, selectedClipId: null }));
     project.reset(next);
     playback.seek(0);
+    events.emit('project-replaced', { source });
     setTimeout(() => previous.forEach((a) => a.url && URL.revokeObjectURL(a.url)), 1000);
   }
 
@@ -35,7 +36,7 @@ export function createProjectSession({ project, ui, events, playback, repo = cre
         const files = new Map();
         for (const id of Object.keys(snapshot.project?.assets ?? {})) files.set(id, await repo.loadMedia(id));
         const { project: restored, missing } = fromSnapshot(snapshot, (id) => files.get(id), (f) => URL.createObjectURL(f));
-        replaceProject(restored);
+        replaceProject(restored, 'restore');
         warnMissing(missing);
         if (restored.clips.length || Object.keys(restored.assets).length) notify('Proyecto recuperado', 'success');
       }
@@ -47,7 +48,7 @@ export function createProjectSession({ project, ui, events, playback, repo = cre
   }
 
   function newProject() {
-    replaceProject(createProject(project.get().settings));
+    replaceProject(createProject(project.get().settings), 'new');
   }
 
   async function saveCopy() {
@@ -59,14 +60,19 @@ export function createProjectSession({ project, ui, events, playback, repo = cre
     }
   }
 
+  /** Abre una instantánea con sus archivos (Map assetId → File). */
+  function openSnapshot(snapshot, files, source) {
+    const { project: opened, missing } = fromSnapshot(snapshot, (id) => files.get(id), (f) => URL.createObjectURL(f));
+    autosave.forgetMedia();
+    replaceProject(opened, source);
+    warnMissing(missing);
+    notify('Proyecto abierto', 'success');
+  }
+
   async function openFile(file) {
     try {
       const { snapshot, files } = await unpackProject(file);
-      const { project: opened, missing } = fromSnapshot(snapshot, (id) => files.get(id), (f) => URL.createObjectURL(f));
-      autosave.forgetMedia();
-      replaceProject(opened);
-      warnMissing(missing);
-      notify('Proyecto abierto', 'success');
+      openSnapshot(snapshot, files, 'file');
     } catch (error) {
       notify(`No se pudo abrir el proyecto: ${error.message}`, 'error');
     }
@@ -77,6 +83,8 @@ export function createProjectSession({ project, ui, events, playback, repo = cre
     newProject,
     saveCopy,
     openFile,
+    openSnapshot,
+    repo,
     flush: autosave.flush,
     hasUnsavedChanges: autosave.hasUnsavedChanges,
   };

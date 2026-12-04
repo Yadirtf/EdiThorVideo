@@ -17,6 +17,9 @@ export function createLocalRepo() {
     saveSnapshot: async (snapshot) => (await db()).put('project', CURRENT, snapshot),
     loadMedia: async (id) => (await db()).get('media', id),
     saveMedia: async (id, blob) => (await db()).put('media', id, blob),
+    /** Datos pequeños asociados al proyecto (p. ej. su vínculo con Drive). */
+    loadMeta: async (key) => (await db()).get('project', `meta:${key}`),
+    saveMeta: async (key, value) => (await db()).put('project', `meta:${key}`, value),
     mediaIds: async () => (await db()).keys('media'),
     deleteMedia: async (id) => (await db()).delete('media', id),
     async clear() {
