@@ -6,6 +6,8 @@ import './styles/timeline.css';
 import { createAppState } from './app/state.js';
 import { createCommands } from './app/commands.js';
 import { createProjectSession } from './app/projectSession.js';
+import { createDriveSession } from './app/driveSession.js';
+import { isDriveConfigured } from './cloud/googleConfig.js';
 import { createPlayback } from './engine/playback.js';
 import { mountToolbar } from './ui/toolbar.js';
 import { mountMediaPanel } from './ui/mediaPanel.js';
@@ -30,7 +32,8 @@ const playback = createPlayback({
 
 const commands = createCommands({ ...state, playback });
 const session = createProjectSession({ ...state, playback });
-const context = { state, commands, session, playback, canvas };
+const drive = isDriveConfigured() ? createDriveSession({ ...state, commands, session }) : null;
+const context = { state, commands, session, drive, playback, canvas };
 const exportDialog = createExportDialog(context);
 
 mountToolbar($('#toolbar'), { ...context, onExport: () => exportDialog.open() });
@@ -43,7 +46,7 @@ bindShortcuts(context);
 
 state.project.subscribe(() => playback.refresh());
 playback.seek(0);
-session.restore();
+(drive ? drive.start() : Promise.resolve()).then(() => session.restore());
 
 // Evita que soltar un archivo fuera de las zonas de importación abra el archivo y se pierda el proyecto.
 ['dragover', 'drop'].forEach((type) => window.addEventListener(type, (e) => e.preventDefault()));

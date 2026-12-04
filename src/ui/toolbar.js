@@ -26,7 +26,7 @@ function select(options, current, onChange, label) {
 }
 
 /** Barra superior: proyecto, historial, edición, estado de guardado, ajustes y exportación. */
-export function mountToolbar(container, { state, commands, session, onExport }) {
+export function mountToolbar(container, { state, commands, session, drive, onExport }) {
   const undo = iconButton('undo', 'Deshacer (Ctrl+Z)', commands.undo);
   const redo = iconButton('redo', 'Rehacer (Ctrl+Shift+Z)', commands.redo);
   const del = iconButton('trash', 'Eliminar clip (Supr)', commands.deleteSelected);
@@ -35,7 +35,7 @@ export function mountToolbar(container, { state, commands, session, onExport }) 
 
   container.append(
     h('div', { class: 'brand' }, h('span', { class: 'brand__mark' }, '▶'), 'EdiThor', h('b', {}, 'Video')),
-    createProjectMenu({ state, session }),
+    createProjectMenu({ state, session, drive }),
     h('div', { class: 'toolbar__group' }, undo, redo),
     h(
       'div',

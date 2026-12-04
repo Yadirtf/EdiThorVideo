@@ -45,6 +45,9 @@ project = {
 | `persistence/localRepo.js`, `persistence/idb.js` | Almacén IndexedDB (`project` y `media`) y petición de almacenamiento persistente. |
 | `persistence/projectFile.js`, `persistence/zip/*` | Archivo portable: ZIP sin compresión (`project.json` + `media/<assetId>/<nombre>`), escrito y leído por partes sin cargar los videos en memoria. |
 | `app/projectSession.js` | Restaurar al abrir, nuevo proyecto, guardar copia y abrir archivo. |
+| `cloud/driveSync.js` | Sincronización con Drive (API inyectada, probada sin red): sube cada medio una vez y guarda el proyecto como JSON que referencia los medios por `driveId`. |
+| `cloud/driveApi.js`, `cloud/googleAuth.js`, `cloud/googlePicker.js` | REST de Drive v3 (descarga con progreso, subida reanudable), token de Google Identity Services y selector de Google; scripts de Google cargados sólo al usarse. |
+| `app/driveSession.js`, `ui/driveMenu.js` | Importar/guardar/abrir en Drive, sincronización automática (3 s) y estado. Sólo se monta si hay `VITE_GOOGLE_*`. |
 | `app/commands.js` | Traduce acciones de usuario a operaciones del timeline. |
 | `ui/*` | Componentes; cada uno expone `mountX(container, context)`. |
 
