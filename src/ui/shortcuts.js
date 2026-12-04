@@ -1,6 +1,7 @@
 /** Atajos de teclado globales (ignorados mientras se escribe en un campo). */
 export function bindShortcuts({ commands, state }) {
-  const isTyping = (el) => el?.closest?.('input, textarea, select, [contenteditable]');
+  const TEXT_INPUTS = 'input:not([type=range]):not([type=checkbox]):not([type=color]):not([type=button])';
+  const isTyping = (el) => el?.closest?.(`${TEXT_INPUTS}, textarea, [contenteditable]`);
 
   const bindings = {
     ' ': () => commands.togglePlay(),

@@ -47,6 +47,7 @@ export function mountInspector(container, { state, commands }) {
   let current = { id: null, fields: [], info: null };
 
   function build(clip) {
+    commands.endEdit();
     const onInput = (patch, live) => commands.updateClip(clip.id, patch, { live });
     const fields = SCHEMA[clip.type].map(([kind, config]) => FACTORIES[kind](config, onInput));
     const info = h('p', { class: 'inspector__info' });

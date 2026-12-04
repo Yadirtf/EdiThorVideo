@@ -30,8 +30,24 @@ export function rangeField({ label, key, min, max, step, format = (v) => v.toFix
 
 export function numberField({ label, key, min, max, step = 1 }, onInput) {
   const input = h('input', { type: 'number', class: 'input', min, max, step });
-  bindInput(input, () => Number(input.value), (v, live) => Number.isFinite(v) && v >= min && onInput({ [key]: v }, live));
-  return { el: row(label, input), sync: (clip) => document.activeElement !== input && (input.value = clip[key]) };
+  let last = min;
+  input.addEventListener('input', () => {
+    const v = Number(input.value);
+    if (input.value !== '' && v >= min && v <= max) onInput({ [key]: v }, true);
+  });
+  // Al confirmar siempre se cierra la edición (valor fuera de rango => se limita o se restaura).
+  input.addEventListener('change', () => {
+    const v = input.value === '' ? last : Math.min(max, Math.max(min, Number(input.value)));
+    input.value = v;
+    onInput({ [key]: v }, false);
+  });
+  return {
+    el: row(label, input),
+    sync(clip) {
+      last = clip[key];
+      if (document.activeElement !== input) input.value = clip[key];
+    },
+  };
 }
 
 export function colorField({ label, key }, onInput) {

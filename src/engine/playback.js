@@ -5,7 +5,14 @@ import { renderFrame, sourceTimeAt } from './renderer.js';
 import { createElementPool } from './elementPool.js';
 
 const DRIFT_TOLERANCE = 0.25;
+const SEEK_TOLERANCE = 0.05;
 const PRELOAD_AHEAD = 1.5;
+
+/** Último instante con imagen: los clips son [inicio, fin), así que el fin exacto sería negro. */
+function lastFrameTime(project) {
+  const end = projectDuration(project);
+  return end > 0 ? Math.max(0, end - 1 / project.settings.fps) : 0;
+}
 
 /**
  * Motor de reproducción: reloj maestro + sincronización de elementos multimedia + render al canvas.
@@ -41,9 +48,10 @@ export function createPlayback({ canvas, getProject, onTime = () => {}, onStateC
     el.muted = Boolean(getTrack(project, clip.trackId)?.muted);
     if (active && playing) {
       if (el.paused) {
-        el.currentTime = target;
+        if (Math.abs(el.currentTime - target) > SEEK_TOLERANCE) el.currentTime = target;
         el.play().catch(() => {});
-      } else if (Math.abs(el.currentTime - target) > DRIFT_TOLERANCE) {
+      } else if (!el.seeking && el.readyState >= 3 && Math.abs(el.currentTime - target) > DRIFT_TOLERANCE) {
+        // Sólo se corrige la deriva cuando el elemento ya está reproduciendo con datos suficientes.
         el.currentTime = target;
       }
     } else {
@@ -84,10 +92,10 @@ export function createPlayback({ canvas, getProject, onTime = () => {}, onStateC
   }
 
   function tick(now) {
-    const end = projectDuration(getProject());
+    const project = getProject();
     time = clockBase.time + (now - clockBase.now) / 1000;
-    if (time >= end) {
-      time = end;
+    if (time >= projectDuration(project)) {
+      time = lastFrameTime(project);
       pause();
       return;
     }
@@ -99,9 +107,9 @@ export function createPlayback({ canvas, getProject, onTime = () => {}, onStateC
 
   function play() {
     if (playing) return;
-    const end = projectDuration(getProject());
-    if (end <= 0) return;
-    if (time >= end - 0.01) time = 0;
+    const last = lastFrameTime(getProject());
+    if (projectDuration(getProject()) <= 0) return;
+    if (time >= last - 1e-3) time = 0;
     playing = true;
     clockBase = { time, now: performance.now() };
     onStateChange(true);
@@ -120,7 +128,7 @@ export function createPlayback({ canvas, getProject, onTime = () => {}, onStateC
   }
 
   function seek(t) {
-    time = clamp(t, 0, Math.max(projectDuration(getProject()), 0));
+    time = clamp(t, 0, lastFrameTime(getProject()));
     if (playing) clockBase = { time, now: performance.now() };
     syncMedia();
     if (!playing) requestRender();
@@ -132,6 +140,9 @@ export function createPlayback({ canvas, getProject, onTime = () => {}, onStateC
     syncMedia();
     requestRender();
   }
+
+  // Si la pestaña pasa a segundo plano, requestAnimationFrame se detiene: pausamos para no desincronizar.
+  document.addEventListener('visibilitychange', () => document.hidden && pause());
 
   return {
     play,

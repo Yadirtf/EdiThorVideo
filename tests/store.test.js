@@ -69,3 +69,16 @@ describe('store', () => {
     expect(store.canUndo()).toBe(false);
   });
 });
+
+describe('store: gestos y deshacer', () => {
+  it('deshacer cierra un gesto abierto para que las ediciones siguientes creen su propio punto', () => {
+    const store = createStore(0, { historyLimit: 10 });
+    store.beginGesture();
+    store.set(1);
+    store.undo();
+    store.set(5);
+    store.set(6);
+    store.undo();
+    expect(store.get()).toBe(5);
+  });
+});

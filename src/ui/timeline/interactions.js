@@ -70,6 +70,8 @@ export function attachTimelineInteractions(scrollEl, { state, commands, playback
 
   scrollEl.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
+    // Quita el foco de cualquier control (select, slider…) para que los atajos vuelvan a funcionar.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const clipEl = event.target.closest('.clip');
     if (clipEl) {
       event.preventDefault();
@@ -88,7 +90,8 @@ export function attachTimelineInteractions(scrollEl, { state, commands, playback
       const anchor = timeAtPointer(event, refLane(), pps());
       const offsetPx = event.clientX - refLane().getBoundingClientRect().left - scrollEl.scrollLeft;
       commands.setZoom(pps() * (event.deltaY < 0 ? 1.15 : 1 / 1.15));
-      scrollEl.scrollLeft = anchor * pps() - offsetPx;
+      // El timeline se re-renderiza en el siguiente fotograma; ajustamos el scroll después.
+      requestAnimationFrame(() => requestAnimationFrame(() => (scrollEl.scrollLeft = anchor * pps() - offsetPx)));
     },
     { passive: false },
   );

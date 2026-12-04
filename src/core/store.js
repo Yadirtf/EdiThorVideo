@@ -42,6 +42,7 @@ export function createStore(initialState, { historyLimit = 0 } = {}) {
   }
 
   function undo() {
+    gestureOpen = false;
     if (!past.length) return false;
     future.push(state);
     state = past.pop();
@@ -50,6 +51,7 @@ export function createStore(initialState, { historyLimit = 0 } = {}) {
   }
 
   function redo() {
+    gestureOpen = false;
     if (!future.length) return false;
     past.push(state);
     state = future.pop();

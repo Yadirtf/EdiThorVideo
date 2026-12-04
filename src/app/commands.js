@@ -71,6 +71,9 @@ export function createCommands({ project, ui, events, playback }) {
     if (!live) project.endGesture();
   }
 
+  /** Cierra una edición continua pendiente (p. ej. al cambiar de clip en el inspector). */
+  const endEdit = () => project.endGesture();
+
   function updateSettings(patch) {
     project.set((p) => ({ ...p, settings: { ...p.settings, ...patch } }));
   }
@@ -91,6 +94,7 @@ export function createCommands({ project, ui, events, playback }) {
     select,
     gesture,
     updateClip,
+    endEdit,
     updateSettings,
     toggleTrack,
     addTrack,

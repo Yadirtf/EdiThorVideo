@@ -74,10 +74,12 @@ export function trimClip(project, clipId, edge, time) {
 
   if (edge === 'start') {
     const prevEnd = neighbors.filter((c) => clipEnd(c) <= clip.start + EPS).reduce((m, c) => Math.max(m, clipEnd(c)), 0);
-    const minStart = Math.max(prevEnd, clip.start - clip.offset);
+    const hasSource = Number.isFinite(limit);
+    const minStart = hasSource ? Math.max(prevEnd, clip.start - clip.offset) : prevEnd;
     const start = clamp(time, minStart, end - MIN_CLIP_DURATION);
     const delta = start - clip.start;
-    return replaceClip(project, { ...clip, start, offset: clip.offset + delta, duration: clip.duration - delta });
+    const offset = hasSource ? clip.offset + delta : clip.offset;
+    return replaceClip(project, { ...clip, start, offset, duration: clip.duration - delta });
   }
 
   const nextStart = neighbors.filter((c) => c.start >= end - EPS).reduce((m, c) => Math.min(m, c.start), Infinity);

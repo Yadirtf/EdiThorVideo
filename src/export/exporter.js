@@ -12,13 +12,40 @@ function abortError() {
   return new DOMException('Exportación cancelada', 'AbortError');
 }
 
-/** Carga como ImageBitmap todas las imágenes usadas en el proyecto. */
-async function loadImages(project) {
-  const bitmaps = new Map();
+/** Carga como ImageBitmap las imágenes usadas en el proyecto (en `bitmaps`, para poder liberarlas siempre). */
+async function loadImages(project, bitmaps) {
   for (const clip of project.clips.filter((c) => c.type === 'image')) {
     if (!bitmaps.has(clip.assetId)) bitmaps.set(clip.assetId, await loadImageBitmap(project.assets[clip.assetId]));
   }
-  return bitmaps;
+}
+
+/** Renderiza y codifica todos los fotogramas, abriendo cada decodificador sólo mientras su clip está activo. */
+async function encodeFrames({ project, ctx, videoSource, images, streams, total, signal, onProgress }) {
+  const { fps } = project.settings;
+  const videoClips = project.clips
+    .filter((c) => c.type === 'video' && !getTrack(project, c.trackId)?.hidden)
+    .map((clip) => ({ clip, first: clipFramePlan(clip, fps, total).first }));
+
+  for (let i = 0; i < total; i += 1) {
+    if (signal?.aborted) throw abortError();
+    for (const { clip, first } of videoClips) {
+      if (first === i) streams.set(clip.id, await createClipFrames(clip, project.assets[clip.assetId], fps, total));
+    }
+    for (const stream of streams.values()) await stream?.advance();
+
+    renderFrame(ctx, project, i / fps, (clip) =>
+      clip.type === 'image' ? images.get(clip.assetId) : streams.get(clip.id)?.current(),
+    );
+    await videoSource.add(i / fps, 1 / fps);
+
+    for (const [id, stream] of streams) {
+      if (!stream || stream.last <= i) {
+        await stream?.close();
+        streams.delete(id);
+      }
+    }
+    onProgress((i + 1) / total);
+  }
 }
 
 /**
@@ -30,6 +57,9 @@ export async function exportProject(project, { onProgress = () => {}, signal } =
   const { width, height, fps } = project.settings;
   const duration = projectDuration(project);
   if (duration <= 0) throw new Error('El proyecto está vacío.');
+  const checkAbort = () => {
+    if (signal?.aborted) throw abortError();
+  };
 
   const choice = await pickOutputFormat(width, height);
   if (!choice) throw new Error('No hay códecs de video disponibles en este navegador.');
@@ -39,47 +69,29 @@ export async function exportProject(project, { onProgress = () => {}, signal } =
   const ctx = canvas.getContext('2d', { alpha: false });
   const target = new BufferTarget();
   const output = new Output({ format: choice.format, target });
-  const videoSource = new CanvasSource(canvas, { codec: choice.videoCodec, bitrate: QUALITY_HIGH });
-  output.addVideoTrack(videoSource, { frameRate: fps });
-
-  const audioBuffer = choice.audioCodec ? await renderAudioMix(project) : null;
-  const audioSource = audioBuffer ? new AudioBufferSource({ codec: choice.audioCodec, bitrate: QUALITY_HIGH }) : null;
-  if (audioSource) output.addAudioTrack(audioSource);
-
-  const images = await loadImages(project);
-  const videoClips = project.clips
-    .filter((c) => c.type === 'video' && !getTrack(project, c.trackId)?.hidden)
-    .map((clip) => ({ clip, first: clipFramePlan(clip, fps, total).first }));
+  const images = new Map();
   const streams = new Map();
 
-  await output.start();
-  const audioDone = audioSource ? audioSource.add(audioBuffer) : Promise.resolve();
-
   try {
-    for (let i = 0; i < total; i += 1) {
-      if (signal?.aborted) throw abortError();
-      for (const { clip, first } of videoClips) {
-        if (first === i) streams.set(clip.id, await createClipFrames(clip, project.assets[clip.assetId], fps, total));
-      }
-      for (const stream of streams.values()) await stream?.advance();
+    const videoSource = new CanvasSource(canvas, { codec: choice.videoCodec, bitrate: QUALITY_HIGH });
+    output.addVideoTrack(videoSource, { frameRate: fps });
 
-      renderFrame(ctx, project, i / fps, (clip) =>
-        clip.type === 'image' ? images.get(clip.assetId) : streams.get(clip.id)?.current(),
-      );
-      await videoSource.add(i / fps, 1 / fps);
+    const audioBuffer = choice.audioCodec ? await renderAudioMix(project) : null;
+    checkAbort();
+    const audioSource = audioBuffer ? new AudioBufferSource({ codec: choice.audioCodec, bitrate: QUALITY_HIGH }) : null;
+    if (audioSource) output.addAudioTrack(audioSource);
 
-      for (const [id, stream] of streams) {
-        if (!stream || stream.last <= i) {
-          await stream?.close();
-          streams.delete(id);
-        }
-      }
-      onProgress((i + 1) / total);
-    }
+    await loadImages(project, images);
+    checkAbort();
+
+    await output.start();
+    const audioDone = audioSource ? audioSource.add(audioBuffer) : Promise.resolve();
+    audioDone.catch(() => {}); // el error se propaga en el await de abajo; evita "unhandled rejection"
+    await encodeFrames({ project, ctx, videoSource, images, streams, total, signal, onProgress });
     await audioDone;
     await output.finalize();
   } catch (error) {
-    await output.cancel().catch(() => {});
+    if (output.state !== 'canceled' && output.state !== 'finalized') await output.cancel().catch(() => {});
     throw error;
   } finally {
     for (const stream of streams.values()) await stream?.close();

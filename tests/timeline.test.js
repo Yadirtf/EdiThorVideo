@@ -160,3 +160,20 @@ describe('timeline: pistas', () => {
     expect(tl.edgeTimes(project, videoClip.id)).toEqual([2, 10]);
   });
 });
+
+describe('timeline: recorte de imágenes y textos', () => {
+  it('se pueden alargar por la izquierda sin acumular offset', () => {
+    let { project, image } = sampleProject();
+    const clip = createMediaClip(image, tl.defaultTrackFor(project, 'image').id, 20);
+    project = tl.addClip(project, clip);
+    const trimmed = tl.getClip(tl.trimClip(project, clip.id, 'start', 15), clip.id);
+    expect(trimmed).toMatchObject({ start: 15, duration: 10, offset: 0 });
+  });
+
+  it('no invaden el clip anterior', () => {
+    let { project, image } = sampleProject();
+    const clip = createMediaClip(image, tl.defaultTrackFor(project, 'image').id, 20);
+    project = tl.addClip(project, clip);
+    expect(tl.getClip(tl.trimClip(project, clip.id, 'start', 2), clip.id).start).toBe(10);
+  });
+});

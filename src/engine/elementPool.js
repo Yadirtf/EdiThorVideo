@@ -3,6 +3,8 @@
  * Los de video/audio son uno por clip (un mismo archivo puede sonar en dos clips a la vez);
  * las imágenes se comparten por asset.
  */
+const MAX_IDLE_ELEMENTS = 6;
+
 export function createElementPool({ onFrameReady = () => {} } = {}) {
   const media = new Map();
   const images = new Map();
@@ -42,18 +44,28 @@ export function createElementPool({ onFrameReady = () => {} } = {}) {
     return img;
   }
 
-  /** Pausa los elementos que no estén en `keepIds` y libera los de clips borrados. */
+  function release(clipId, el) {
+    el.pause();
+    el.removeAttribute('src');
+    el.load();
+    media.delete(clipId);
+  }
+
+  /**
+   * Pausa los elementos que no estén en `keepIds`, libera los de clips borrados y,
+   * si hay demasiados inactivos, libera los más antiguos (los decodificadores consumen memoria).
+   */
   function prune(keepIds, aliveIds) {
+    const idle = [];
     for (const [clipId, el] of media) {
-      if (!aliveIds.has(clipId)) {
-        el.pause();
-        el.removeAttribute('src');
-        el.load();
-        media.delete(clipId);
-      } else if (!keepIds.has(clipId) && !el.paused) {
-        el.pause();
+      if (!aliveIds.has(clipId)) release(clipId, el);
+      else if (!keepIds.has(clipId)) {
+        if (!el.paused) el.pause();
+        idle.push(clipId);
       }
     }
+    // Map conserva el orden de inserción: los primeros son los más antiguos.
+    idle.slice(0, Math.max(0, idle.length - MAX_IDLE_ELEMENTS)).forEach((id) => release(id, media.get(id)));
   }
 
   function pauseAll() {

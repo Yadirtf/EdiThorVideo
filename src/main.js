@@ -41,3 +41,9 @@ bindShortcuts(context);
 
 state.project.subscribe(() => playback.refresh());
 playback.seek(0);
+
+// Evita que soltar un archivo fuera de las zonas de importación abra el archivo y se pierda el proyecto.
+['dragover', 'drop'].forEach((type) => window.addEventListener(type, (e) => e.preventDefault()));
+window.addEventListener('beforeunload', (e) => {
+  if (state.project.get().clips.length) e.preventDefault();
+});
