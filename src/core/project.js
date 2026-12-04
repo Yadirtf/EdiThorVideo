@@ -1,4 +1,5 @@
 import { uid } from './ids.js';
+import { defaultsFor } from './clipProps.js';
 
 /** Tipos de pista y qué tipos de clip acepta cada una. */
 export const TRACK_ACCEPTS = {
@@ -35,12 +36,11 @@ export function createAsset({ name, type, duration = 0, width = 0, height = 0, u
   return { id: uid('asset'), name, type, duration, width, height, url, file, thumbnail };
 }
 
-const BASE_VISUAL = { opacity: 1, scale: 1, x: 0, y: 0 };
-
 /** Crea un clip a partir de un asset (video, imagen o audio). */
 export function createMediaClip(asset, trackId, start = 0) {
   const duration = asset.type === 'image' ? DEFAULT_IMAGE_DURATION : asset.duration;
-  const clip = {
+  return {
+    ...defaultsFor(asset.type),
     id: uid('clip'),
     type: asset.type,
     assetId: asset.id,
@@ -49,27 +49,20 @@ export function createMediaClip(asset, trackId, start = 0) {
     duration,
     offset: 0,
   };
-  if (asset.type !== 'image') clip.volume = 1;
-  if (asset.type !== 'audio') Object.assign(clip, BASE_VISUAL);
-  return clip;
 }
 
-/** Crea un clip de texto superpuesto. x/y son desplazamientos relativos (-0.5..0.5). */
-export function createTextClip(trackId, start = 0, text = 'Tu texto aquí') {
+/** Crea un clip de texto superpuesto. `props` permite aplicar una plantilla. */
+export function createTextClip(trackId, start = 0, props = {}) {
   return {
+    ...defaultsFor('text'),
+    y: 0.35,
+    ...props,
     id: uid('clip'),
     type: 'text',
     trackId,
     start,
     duration: DEFAULT_TEXT_DURATION,
     offset: 0,
-    text,
-    fontSize: 64,
-    color: '#ffffff',
-    background: '#00000080',
-    bold: true,
-    ...BASE_VISUAL,
-    y: 0.35,
   };
 }
 
@@ -80,3 +73,12 @@ export function sourceLimit(clip, asset) {
 }
 
 export const clipEnd = (clip) => clip.start + clip.duration;
+
+/** Velocidad efectiva del clip (1 si no aplica). */
+export const clipSpeed = (clip) => clip.speed ?? 1;
+
+/** Instante dentro del archivo fuente que corresponde al instante `time` del timeline. */
+export const sourceTimeAt = (clip, time) => clip.offset + (time - clip.start) * clipSpeed(clip);
+
+/** Segundos de fuente que consume el clip. */
+export const sourceSpan = (clip) => clip.duration * clipSpeed(clip);

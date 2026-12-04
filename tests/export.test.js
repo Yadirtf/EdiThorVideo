@@ -39,8 +39,8 @@ describe('buildAudioSchedule', () => {
     const { project, videoClip, audioClip } = sampleProject();
     const schedule = buildAudioSchedule(updateClip(project, audioClip.id, { volume: 0.4 }));
     expect(schedule).toEqual([
-      { clipId: videoClip.id, assetId: videoClip.assetId, when: 0, offset: 0, duration: 10, gain: 1 },
-      { clipId: audioClip.id, assetId: audioClip.assetId, when: 2, offset: 0, duration: 8, gain: 0.4 },
+      { clipId: videoClip.id, assetId: videoClip.assetId, when: 0, offset: 0, duration: 10, gain: 1, speed: 1, fadeIn: 0, fadeOut: 0 },
+      { clipId: audioClip.id, assetId: audioClip.assetId, when: 2, offset: 0, duration: 8, gain: 0.4, speed: 1, fadeIn: 0, fadeOut: 0 },
     ]);
   });
 
@@ -50,5 +50,19 @@ describe('buildAudioSchedule', () => {
     expect(buildAudioSchedule(muted).map((e) => e.clipId)).toEqual([videoClip.id]);
     const silent = updateClip(project, videoClip.id, { volume: 0 });
     expect(buildAudioSchedule(silent).map((e) => e.clipId)).toEqual([audioClip.id]);
+  });
+});
+
+describe('velocidad en la exportación', () => {
+  it('clipFramePlan avanza la fuente según la velocidad', () => {
+    const plan = clipFramePlan({ start: 0, duration: 1, offset: 1, speed: 2 }, 10, 10);
+    expect(plan.timestamps[0]).toBeCloseTo(1);
+    expect(plan.timestamps[5]).toBeCloseTo(2);
+  });
+
+  it('buildAudioSchedule incluye velocidad y fundidos', () => {
+    const { project, audioClip } = sampleProject();
+    const schedule = buildAudioSchedule(updateClip(project, audioClip.id, { speed: 2, fadeIn: 1, fadeOut: 0.5 }));
+    expect(schedule.find((e) => e.clipId === audioClip.id)).toMatchObject({ speed: 2, fadeIn: 1, fadeOut: 0.5 });
   });
 });

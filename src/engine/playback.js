@@ -1,7 +1,8 @@
 import { clamp } from '../core/time.js';
 import { projectDuration, getTrack } from '../core/timeline.js';
-import { clipEnd } from '../core/project.js';
-import { renderFrame, sourceTimeAt } from './renderer.js';
+import { clipEnd, clipSpeed, sourceTimeAt } from '../core/project.js';
+import { renderFrame } from './renderer.js';
+import { fadeFactor } from './effects.js';
 import { createElementPool } from './elementPool.js';
 
 const DRIFT_TOLERANCE = 0.25;
@@ -44,13 +45,14 @@ export function createPlayback({ canvas, getProject, onTime = () => {}, onStateC
     if (!asset) return;
     const el = pool.mediaFor(clip, asset);
     const target = sourceTimeAt(clip, active ? time : clip.start);
-    el.volume = clamp(clip.volume ?? 1, 0, 1);
+    el.volume = clamp((clip.volume ?? 1) * (active ? fadeFactor(clip, time) : 1), 0, 1);
+    if (el.playbackRate !== clipSpeed(clip)) el.playbackRate = clipSpeed(clip);
     el.muted = Boolean(getTrack(project, clip.trackId)?.muted);
     if (active && playing) {
       if (el.paused) {
         if (Math.abs(el.currentTime - target) > SEEK_TOLERANCE) el.currentTime = target;
         el.play().catch(() => {});
-      } else if (!el.seeking && el.readyState >= 3 && Math.abs(el.currentTime - target) > DRIFT_TOLERANCE) {
+      } else if (!el.seeking && el.readyState >= 3 && Math.abs(el.currentTime - target) > DRIFT_TOLERANCE * clipSpeed(clip)) {
         // Sólo se corrige la deriva cuando el elemento ya está reproduciendo con datos suficientes.
         el.currentTime = target;
       }

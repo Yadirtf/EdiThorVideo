@@ -1,6 +1,6 @@
 import { uid } from './ids.js';
 import { clamp } from './time.js';
-import { TRACK_ACCEPTS, MIN_CLIP_DURATION, clipEnd, sourceLimit, createTrack } from './project.js';
+import { TRACK_ACCEPTS, MIN_CLIP_DURATION, clipEnd, sourceLimit, createTrack, clipSpeed } from './project.js';
 
 /* Operaciones puras sobre el proyecto: reciben un proyecto y devuelven uno nuevo. */
 
@@ -70,20 +70,21 @@ export function trimClip(project, clipId, edge, time) {
   if (!clip) return project;
   const neighbors = clipsOnTrack(project, clip.trackId, clipId);
   const limit = sourceLimit(clip, project.assets[clip.assetId]);
+  const speed = clipSpeed(clip);
   const end = clipEnd(clip);
 
   if (edge === 'start') {
     const prevEnd = neighbors.filter((c) => clipEnd(c) <= clip.start + EPS).reduce((m, c) => Math.max(m, clipEnd(c)), 0);
     const hasSource = Number.isFinite(limit);
-    const minStart = hasSource ? Math.max(prevEnd, clip.start - clip.offset) : prevEnd;
+    const minStart = hasSource ? Math.max(prevEnd, clip.start - clip.offset / speed) : prevEnd;
     const start = clamp(time, minStart, end - MIN_CLIP_DURATION);
     const delta = start - clip.start;
-    const offset = hasSource ? clip.offset + delta : clip.offset;
+    const offset = hasSource ? clip.offset + delta * speed : clip.offset;
     return replaceClip(project, { ...clip, start, offset, duration: clip.duration - delta });
   }
 
   const nextStart = neighbors.filter((c) => c.start >= end - EPS).reduce((m, c) => Math.min(m, c.start), Infinity);
-  const maxEnd = Math.min(nextStart, clip.start + (limit - clip.offset));
+  const maxEnd = Math.min(nextStart, clip.start + (limit - clip.offset) / speed);
   const newEnd = clamp(time, clip.start + MIN_CLIP_DURATION, maxEnd);
   return replaceClip(project, { ...clip, duration: newEnd - clip.start });
 }
@@ -97,9 +98,21 @@ export function splitClip(project, clipId, time) {
     return { project, newClipId: null };
   }
   const left = { ...clip, duration: cut };
-  const right = { ...clip, id: uid('clip'), start: time, offset: clip.offset + cut, duration: clip.duration - cut };
+  const right = { ...clip, id: uid('clip'), start: time, offset: clip.offset + cut * clipSpeed(clip), duration: clip.duration - cut };
   const clips = project.clips.flatMap((c) => (c.id === clipId ? [left, right] : [c]));
   return { project: { ...project, clips }, newClipId: right.id };
+}
+
+/**
+ * Cambia la velocidad conservando el fragmento de fuente: la duración en el timeline se escala
+ * (p. ej. 2x => la mitad de duración). Si al alargarse chocaría con el clip siguiente, se recorta.
+ */
+export function setClipSpeed(project, clipId, speed) {
+  const clip = getClip(project, clipId);
+  if (!clip || !(speed > 0)) return project;
+  const duration = (clip.duration * clipSpeed(clip)) / speed;
+  const withSpeed = replaceClip(project, { ...clip, speed, duration: Math.min(clip.duration, duration) });
+  return trimClip(withSpeed, clipId, 'end', clip.start + duration);
 }
 
 /** Clips activos en `time`. Los visuales se ordenan de la capa inferior a la superior. */
@@ -126,6 +139,15 @@ export function updateTrack(project, trackId, patch) {
 export function defaultTrackFor(project, clipType) {
   const compatible = project.tracks.filter((t) => canPlace(t, clipType));
   return clipType === 'video' || clipType === 'image' ? compatible[compatible.length - 1] : compatible[0];
+}
+
+/** Primera pista compatible (de arriba abajo) libre en [start, start + duration), o null. */
+export function findFreeTrack(project, clipType, start, duration) {
+  return (
+    project.tracks
+      .filter((t) => canPlace(t, clipType))
+      .find((t) => !clipsOnTrack(project, t.id).some((c) => overlaps(start, start + duration, c))) ?? null
+  );
 }
 
 /** Tiempos de borde de todos los clips (para el imán/snap). */

@@ -32,7 +32,7 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr) 260px;
+  grid-template-columns: 240px minmax(0, 1fr) 290px;
   min-height: 0;
 }
 

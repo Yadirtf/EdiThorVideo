@@ -1,5 +1,11 @@
 import { h } from './dom.js';
-import { iconButton } from './icons.js';
+import { iconButton, icons } from './icons.js';
+
+function labeledButton(icon, label, title, onClick) {
+  const button = h('button', { type: 'button', class: 'btn btn--ghost btn--labeled', title, onClick });
+  button.innerHTML = `${icons[icon]}<span>${label}</span>`;
+  return button;
+}
 
 const RESOLUTIONS = [
   { label: '1080p 16:9', width: 1920, height: 1080 },
@@ -33,7 +39,7 @@ export function mountToolbar(container, { state, commands, onExport }) {
       { class: 'toolbar__group' },
       iconButton('split', 'Dividir en el cabezal (S)', commands.splitAtPlayhead),
       del,
-      iconButton('text', 'Añadir texto (T)', commands.addText),
+      labeledButton('text', 'Texto', 'Añadir texto en el cabezal (T)', () => commands.addText()),
     ),
     h('div', { class: 'toolbar__spacer' }),
     settingsSlot,
