@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { icons } from './icons.js';
 import { formatTime } from '../core/time.js';
+import { TEXT_PRESETS } from '../core/textPresets.js';
 
 export const ASSET_DRAG_TYPE = 'application/x-edithor-asset';
 const TYPE_LABEL = { video: 'Video', audio: 'Audio', image: 'Imagen' };
@@ -48,7 +49,24 @@ export function mountMediaPanel(container, { state, commands }) {
   const list = h('ul', { class: 'asset-list' });
   const empty = h('p', { class: 'panel__empty' }, 'Arrastra aquí videos, audios o imágenes.');
 
-  container.append(h('h2', { class: 'panel__title' }, 'Medios'), importBtn, input, empty, list);
+  const textPresets = h(
+    'div',
+    { class: 'preset-grid' },
+    TEXT_PRESETS.map((preset) =>
+      h('button', { type: 'button', class: `preset preset--${preset.id}`, title: `Añadir "${preset.label}" en el cabezal`, onClick: () => commands.addText(preset.id) }, preset.label),
+    ),
+  );
+
+  container.append(
+    h('h2', { class: 'panel__title' }, 'Medios'),
+    importBtn,
+    input,
+    empty,
+    list,
+    h('h2', { class: 'panel__title panel__title--spaced' }, 'Texto'),
+    h('p', { class: 'panel__hint' }, 'Se añade en la posición del cabezal (atajo: T).'),
+    textPresets,
+  );
 
   container.addEventListener('dragover', (e) => {
     if (!e.dataTransfer.types.includes('Files')) return;

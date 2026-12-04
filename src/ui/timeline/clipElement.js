@@ -6,7 +6,9 @@ export function renderClipElement(existing, clip, asset, { pxPerSecond, selected
   el.style.transform = `translateX(${clip.start * pxPerSecond}px)`;
   el.style.width = `${Math.max(2, clip.duration * pxPerSecond)}px`;
   el.classList.toggle('is-selected', selected);
-  el.querySelector('.clip__label').textContent = clip.type === 'text' ? clip.text.split('\n')[0] || 'Texto' : asset?.name ?? '';
+  const name = clip.type === 'text' ? clip.text.split('\n')[0] || 'Texto' : asset?.name ?? '';
+  const speed = clip.speed && clip.speed !== 1 ? ` · ${clip.speed}x` : '';
+  el.querySelector('.clip__label').textContent = `${name}${speed}`;
   return el;
 }
 

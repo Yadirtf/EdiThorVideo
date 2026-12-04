@@ -1,33 +1,43 @@
-import { splitLines, lineOffsets } from './layout.js';
+import { lineOffsets } from './layout.js';
+import { textBox, textFont } from './boxes.js';
 
-const FONT_FAMILY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const ALIGN_X = { left: (box) => -box.width / 2 + box.padX, center: () => 0, right: (box) => box.width / 2 - box.padX };
 
-/** Dibuja un clip de texto. fontSize está expresado en píxeles de la resolución de salida. */
-export function drawText(ctx, clip, width, height) {
-  const size = clip.fontSize * (clip.scale ?? 1);
-  const lineHeight = size * 1.25;
-  const lines = splitLines(clip.text);
-  const cx = width / 2 + (clip.x ?? 0) * width;
-  const cy = height / 2 + (clip.y ?? 0) * height;
-  const ys = lineOffsets(lines.length, lineHeight, cy);
+/** Dibuja un clip de texto. `alpha` incluye opacidad y fundidos. */
+export function drawText(ctx, clip, width, height, alpha = 1) {
+  const box = textBox(ctx, clip, width, height);
+  const align = clip.align ?? 'center';
+  const ys = lineOffsets(box.lines.length, box.lineHeight, 0);
 
   ctx.save();
-  ctx.globalAlpha = clip.opacity ?? 1;
-  ctx.font = `${clip.bold ? '700' : '400'} ${size}px ${FONT_FAMILY}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = alpha;
+  ctx.translate(box.cx, box.cy);
+  ctx.rotate((box.rotation * Math.PI) / 180);
+  ctx.scale(clip.flipX ? -1 : 1, clip.flipY ? -1 : 1);
 
   if (clip.background && !clip.background.endsWith('00')) {
-    const padX = size * 0.4;
-    const boxW = Math.max(...lines.map((l) => ctx.measureText(l).width)) + padX * 2;
-    const boxH = lines.length * lineHeight + size * 0.3;
     ctx.fillStyle = clip.background;
-    ctx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+    ctx.beginPath();
+    ctx.roundRect(-box.width / 2, -box.height / 2, box.width, box.height, box.size * 0.15);
+    ctx.fill();
   }
 
+  ctx.font = textFont(clip);
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  const x = ALIGN_X[align](box);
+
+  if (clip.strokeWidth > 0) {
+    ctx.strokeStyle = clip.strokeColor;
+    ctx.lineWidth = clip.strokeWidth * (clip.scale ?? 1) * 2;
+    box.lines.forEach((line, i) => ctx.strokeText(line, x, ys[i]));
+  }
+  if (clip.shadow ?? true) {
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = box.size * 0.08;
+  }
   ctx.fillStyle = clip.color;
-  ctx.shadowColor = 'rgba(0,0,0,0.6)';
-  ctx.shadowBlur = size * 0.08;
-  lines.forEach((line, i) => ctx.fillText(line, cx, ys[i]));
+  box.lines.forEach((line, i) => ctx.fillText(line, x, ys[i]));
   ctx.restore();
 }

@@ -9,7 +9,7 @@ import { createPlayback } from './engine/playback.js';
 import { mountToolbar } from './ui/toolbar.js';
 import { mountMediaPanel } from './ui/mediaPanel.js';
 import { mountPreviewPanel } from './ui/previewPanel.js';
-import { mountInspector } from './ui/inspector.js';
+import { mountInspector } from './ui/inspector/inspector.js';
 import { mountTimeline } from './ui/timeline/timelineView.js';
 import { mountToasts } from './ui/toasts.js';
 import { createExportDialog } from './ui/exportDialog.js';

@@ -2,6 +2,7 @@ import * as tl from '../core/timeline.js';
 import { createMediaClip, createTextClip, clipEnd } from '../core/project.js';
 import { clamp } from '../core/time.js';
 import { importFiles } from '../media/importer.js';
+import { TEXT_PRESETS } from '../core/textPresets.js';
 
 /**
  * Capa de comandos: único punto por el que la UI modifica el proyecto.
@@ -32,11 +33,21 @@ export function createCommands({ project, ui, events, playback }) {
     select(clip.id);
   }
 
-  function addText() {
-    const track = tl.defaultTrackFor(project.get(), 'text');
-    const clip = createTextClip(track.id, now());
-    project.set((p) => tl.addClip(p, clip));
-    select(clip.id);
+  /** Añade un texto en el cabezal, opcionalmente a partir de una plantilla. */
+  function addText(presetId) {
+    const preset = TEXT_PRESETS.find((p) => p.id === presetId);
+    const draft = createTextClip(null, now(), preset?.props);
+    // El texto aparece justo en el cabezal: si las pistas de texto están ocupadas ahí, se crea una nueva.
+    project.set((p) => {
+      let next = p;
+      let track = tl.findFreeTrack(next, 'text', draft.start, draft.duration);
+      if (!track) {
+        next = tl.addTrack(next, 'text');
+        [track] = next.tracks;
+      }
+      return tl.addClip(next, { ...draft, trackId: track.id });
+    });
+    select(draft.id);
   }
 
   /** Divide el clip seleccionado en el cabezal; si no hay selección, todos los que estén bajo él. */
@@ -71,6 +82,18 @@ export function createCommands({ project, ui, events, playback }) {
     if (!live) project.endGesture();
   }
 
+  /** Cambia la velocidad del clip ajustando su duración en el timeline. */
+  const setSpeed = (clipId, speed) => project.set((p) => tl.setClipSpeed(p, clipId, speed));
+
+  /** Restablece un grupo de propiedades (incluida la velocidad) en un único paso de deshacer. */
+  function resetProps(clipId, defaults) {
+    const { speed, ...patch } = defaults;
+    project.beginGesture();
+    project.set((p) => tl.updateClip(p, clipId, patch));
+    if (speed != null) project.set((p) => tl.setClipSpeed(p, clipId, speed));
+    project.endGesture();
+  }
+
   /** Cierra una edición continua pendiente (p. ej. al cambiar de clip en el inspector). */
   const endEdit = () => project.endGesture();
 
@@ -95,6 +118,8 @@ export function createCommands({ project, ui, events, playback }) {
     gesture,
     updateClip,
     endEdit,
+    setSpeed,
+    resetProps,
     updateSettings,
     toggleTrack,
     addTrack,

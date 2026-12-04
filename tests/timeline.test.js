@@ -177,3 +177,56 @@ describe('timeline: recorte de imágenes y textos', () => {
     expect(tl.getClip(tl.trimClip(project, clip.id, 'start', 2), clip.id).start).toBe(10);
   });
 });
+
+describe('timeline: velocidad', () => {
+  it('setClipSpeed acorta el clip al acelerar y conserva la fuente', () => {
+    const { project, videoClip } = sampleProject();
+    const clip = tl.getClip(tl.setClipSpeed(project, videoClip.id, 2), videoClip.id);
+    expect(clip).toMatchObject({ speed: 2, duration: 5 });
+  });
+
+  it('setClipSpeed al ralentizar no invade el clip siguiente', () => {
+    let { project, video, videoClip } = sampleProject();
+    project = tl.addClip(project, createMediaClip(video, videoClip.trackId, 12));
+    const clip = tl.getClip(tl.setClipSpeed(project, videoClip.id, 0.5), videoClip.id);
+    expect(clip.duration).toBe(12);
+  });
+
+  it('dividir y recortar respetan la velocidad', () => {
+    const { project, videoClip } = sampleProject();
+    const fast = tl.setClipSpeed(project, videoClip.id, 2);
+    const { project: split, newClipId } = tl.splitClip(fast, videoClip.id, 2);
+    expect(tl.getClip(split, newClipId)).toMatchObject({ start: 2, offset: 4, duration: 3 });
+    const trimmed = tl.trimClip(fast, videoClip.id, 'start', 1);
+    expect(tl.getClip(trimmed, videoClip.id)).toMatchObject({ start: 1, offset: 2, duration: 4 });
+  });
+});
+
+describe('timeline: plantillas de texto', () => {
+  it('createTextClip aplica las propiedades de la plantilla sobre los valores por defecto', () => {
+    const clip = createTextClip('t', 0, { text: 'Hola', align: 'left' });
+    expect(clip).toMatchObject({ text: 'Hola', align: 'left', fontSize: 64, strokeWidth: 0, type: 'text' });
+  });
+});
+
+describe('timeline: findFreeTrack', () => {
+  it('devuelve la primera pista compatible libre o null', () => {
+    let { project } = sampleProject();
+    const textTrack = tl.defaultTrackFor(project, 'text');
+    expect(tl.findFreeTrack(project, 'text', 0, 4).id).toBe(textTrack.id);
+    project = tl.addClip(project, createTextClip(textTrack.id, 0));
+    expect(tl.findFreeTrack(project, 'text', 1, 2)).toBeNull();
+    expect(tl.findFreeTrack(project, 'text', 4, 2).id).toBe(textTrack.id);
+    expect(tl.findFreeTrack(project, 'video', 0, 1).name).toBe('V2');
+  });
+});
+
+describe('timeline: dividir con fundidos', () => {
+  it('no deja un fundido en el punto de corte', () => {
+    const { project, videoClip } = sampleProject();
+    const faded = tl.updateClip(project, videoClip.id, { fadeIn: 1, fadeOut: 1 });
+    const { project: split, newClipId } = tl.splitClip(faded, videoClip.id, 5);
+    expect(tl.getClip(split, videoClip.id)).toMatchObject({ fadeIn: 1, fadeOut: 0 });
+    expect(tl.getClip(split, newClipId)).toMatchObject({ fadeIn: 0, fadeOut: 1 });
+  });
+});
