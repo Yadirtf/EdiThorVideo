@@ -1,0 +1,1 @@
+Aqui la info de que trata, captura de como se ve, como instalar.
