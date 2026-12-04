@@ -1,0 +1,82 @@
+:root {
+  --bg: #0f1115;
+  --surface: #171a21;
+  --surface-2: #1f232c;
+  --surface-3: #2a2f3a;
+  --border: #2c313c;
+  --text: #e6e9ef;
+  --text-muted: #8b93a4;
+  --accent: #5b8cff;
+  --accent-strong: #3d6fef;
+  --danger: #ef5b5b;
+  --success: #3ecf8e;
+  --video: #3d6fef;
+  --image: #8b5cf6;
+  --audio: #10b981;
+  --text-clip: #f59e0b;
+  --radius: 8px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 var(--font);
+  overflow: hidden;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn:hover:not(:disabled) { background: var(--surface-3); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn--primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn--primary:hover:not(:disabled) { background: var(--accent-strong); }
+.btn--ghost { background: transparent; border-color: transparent; color: var(--text-muted); height: 28px; padding: 0 8px; }
+.btn--ghost:hover:not(:disabled) { color: var(--text); }
+.btn--block { width: 100%; }
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.icon-btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+.icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.icon-btn.is-off { color: var(--danger); }
+.icon-btn--lg { width: 42px; height: 42px; background: var(--surface-3); color: var(--text); border-radius: 50%; }
+
+.select, .input {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.input--area { height: auto; padding: 6px 8px; resize: vertical; width: 100%; }
+.input--color { width: 40px; padding: 2px; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

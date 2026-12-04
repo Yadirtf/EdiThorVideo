@@ -1,0 +1,54 @@
+import { describe, it, expect } from 'vitest';
+import { frameCount, clipFramePlan } from '../src/export/framePlan.js';
+import { buildAudioSchedule } from '../src/export/audioMix.js';
+import { updateTrack, updateClip } from '../src/core/timeline.js';
+import { sampleProject } from './fixtures.js';
+
+describe('framePlan', () => {
+  it('frameCount redondea hacia arriba', () => {
+    expect(frameCount(1, 30)).toBe(30);
+    expect(frameCount(1.01, 30)).toBe(31);
+    expect(frameCount(0, 30)).toBe(1);
+  });
+
+  it('clipFramePlan calcula índices y tiempos de la fuente', () => {
+    const clip = { start: 1, duration: 0.1, offset: 2 };
+    const plan = clipFramePlan(clip, 30, 300);
+    expect(plan.first).toBe(30);
+    expect(plan.last).toBe(32);
+    expect(plan.timestamps).toHaveLength(3);
+    expect(plan.timestamps[0]).toBeCloseTo(2);
+    expect(plan.timestamps[2]).toBeCloseTo(2 + 2 / 30);
+  });
+
+  it('clipFramePlan se limita al total de fotogramas', () => {
+    const plan = clipFramePlan({ start: 0, duration: 10, offset: 0 }, 10, 50);
+    expect(plan.last).toBe(49);
+    expect(plan.timestamps).toHaveLength(50);
+  });
+
+  it('clips que empiezan entre fotogramas usan el siguiente fotograma', () => {
+    const plan = clipFramePlan({ start: 0.05, duration: 1, offset: 0 }, 10, 100);
+    expect(plan.first).toBe(1);
+    expect(plan.timestamps[0]).toBeCloseTo(0.05);
+  });
+});
+
+describe('buildAudioSchedule', () => {
+  it('incluye clips de audio y video con su volumen', () => {
+    const { project, videoClip, audioClip } = sampleProject();
+    const schedule = buildAudioSchedule(updateClip(project, audioClip.id, { volume: 0.4 }));
+    expect(schedule).toEqual([
+      { clipId: videoClip.id, assetId: videoClip.assetId, when: 0, offset: 0, duration: 10, gain: 1 },
+      { clipId: audioClip.id, assetId: audioClip.assetId, when: 2, offset: 0, duration: 8, gain: 0.4 },
+    ]);
+  });
+
+  it('omite pistas silenciadas y clips con volumen 0', () => {
+    const { project, videoClip, audioClip } = sampleProject();
+    const muted = updateTrack(project, audioClip.trackId, { muted: true });
+    expect(buildAudioSchedule(muted).map((e) => e.clipId)).toEqual([videoClip.id]);
+    const silent = updateClip(project, videoClip.id, { volume: 0 });
+    expect(buildAudioSchedule(silent).map((e) => e.clipId)).toEqual([audioClip.id]);
+  });
+});
