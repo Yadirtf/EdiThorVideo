@@ -1,0 +1,78 @@
+/* Debe coincidir con HEAD_WIDTH en ui/timeline/geometry.js */
+.timeline { --head: 132px; --row: 54px; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-top: 1px solid var(--border); }
+
+.tl-toolbar { display: flex; align-items: center; gap: 4px; padding: 6px 12px; border-bottom: 1px solid var(--border); }
+.tl-toolbar .panel__title { margin: 0; }
+.tl-zoom { min-width: 64px; text-align: center; color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+.tl-scroll { position: relative; flex: 1; overflow: auto; user-select: none; }
+.tl-content { position: relative; min-width: 100%; }
+
+.tl-row { display: flex; height: var(--row); border-bottom: 1px solid var(--border); }
+.tl-row--ruler { position: sticky; top: 0; z-index: 4; height: 26px; background: var(--surface); }
+
+.tl-corner, .tl-head {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  flex: none;
+  width: var(--head);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+.tl-corner { z-index: 5; }
+.tl-head { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 10px; border-left: 3px solid var(--video); }
+.tl-head--text { border-left-color: var(--text-clip); }
+.tl-head--audio { border-left-color: var(--audio); }
+.tl-head__name { font-weight: 600; }
+.tl-head__actions { display: flex; }
+.tl-head .icon-btn { width: 26px; height: 26px; }
+
+.tl-ruler { position: relative; flex: 1; cursor: text; }
+.tl-tick { position: absolute; top: 0; bottom: 0; padding: 4px 0 0 4px; border-left: 1px solid var(--surface-3); color: var(--text-muted); font-size: 10px; white-space: nowrap; }
+
+.tl-lane { position: relative; flex: 1; background: repeating-linear-gradient(90deg, transparent 0 59px, rgba(255, 255, 255, 0.015) 59px 60px); }
+.tl-lane:hover { background-color: rgba(255, 255, 255, 0.012); }
+
+.clip {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: var(--video);
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-blend-mode: soft-light;
+  cursor: grab;
+  will-change: transform, width;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+.clip:active { cursor: grabbing; }
+.clip--image { background-color: var(--image); }
+.clip--audio { background-color: var(--audio); }
+.clip--text { background-color: var(--text-clip); color: #1d1300; }
+.clip.is-selected { box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px rgba(0, 0, 0, 0.6); z-index: 1; }
+.clip__label { flex: 1; padding: 0 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.clip--text .clip__label { text-shadow: none; }
+.clip__handle { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 1; }
+.clip__handle--start { left: 0; }
+.clip__handle--end { right: 0; }
+.clip:hover .clip__handle, .clip.is-selected .clip__handle { background: rgba(255, 255, 255, 0.35); }
+
+.tl-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 2px;
+  margin-left: -1px;
+  background: #ff4d6d;
+  pointer-events: none;
+  will-change: transform;
+}
+.tl-playhead::before { content: ''; position: sticky; top: 0; display: block; width: 12px; height: 12px; margin-left: -5px; background: #ff4d6d; clip-path: polygon(0 0, 100% 0, 50% 100%); }
