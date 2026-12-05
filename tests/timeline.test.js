@@ -230,3 +230,37 @@ describe('timeline: dividir con fundidos', () => {
     expect(tl.getClip(split, newClipId)).toMatchObject({ fadeIn: 0, fadeOut: 1 });
   });
 });
+
+describe('timeline: separar audio', () => {
+  it('crea un clip de audio idéntico en tiempos y deja el video sin sonido', () => {
+    let { project, videoClip } = sampleProject();
+    project = tl.updateClip(project, videoClip.id, { volume: 2.5, speed: 2, duration: 5, fadeIn: 1 });
+    const { project: next, audioClipId } = tl.detachAudio(project, videoClip.id);
+    const audio = tl.getClip(next, audioClipId);
+    expect(audio).toMatchObject({ type: 'audio', assetId: videoClip.assetId, start: 0, duration: 5, offset: 0, volume: 2.5, speed: 2, fadeIn: 1 });
+    expect(tl.getTrack(next, audio.trackId).kind).toBe('audio');
+    expect(tl.getClip(next, videoClip.id).audioDetached).toBe(true);
+  });
+
+  it('usa una pista de audio nueva si la existente está ocupada', () => {
+    const { project, videoClip } = sampleProject();
+    const { project: next, audioClipId } = tl.detachAudio(project, videoClip.id);
+    const track = tl.getTrack(next, tl.getClip(next, audioClipId).trackId);
+    expect(track.name).toBe('A2');
+    expect(next.tracks).toHaveLength(project.tracks.length + 1);
+  });
+
+  it('no hace nada con clips que no son de video o ya separados', () => {
+    const { project, audioClip, videoClip } = sampleProject();
+    expect(tl.detachAudio(project, audioClip.id).audioClipId).toBeNull();
+    const once = tl.detachAudio(project, videoClip.id).project;
+    expect(tl.detachAudio(once, videoClip.id).audioClipId).toBeNull();
+  });
+
+  it('ensureFreeTrack reutiliza una pista libre', () => {
+    const { project } = sampleProject();
+    const { project: same, track } = tl.ensureFreeTrack(project, 'audio', 'audio', 20, 2);
+    expect(same).toBe(project);
+    expect(track.name).toBe('A1');
+  });
+});

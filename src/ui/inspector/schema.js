@@ -1,5 +1,6 @@
 import { SCALE_LIMITS, TRANSFORM, FRAMING, COLOR, FADES, AUDIO, TIMING, TEXT_STYLE } from '../../core/clipProps.js';
 import { FONT_FAMILIES } from '../../core/textPresets.js';
+import { MAX_VOLUME } from '../../engine/audioLimiter.js';
 
 /*
  * Esquema declarativo del inspector: secciones → campos.
@@ -12,6 +13,7 @@ const deg = (v) => `${Math.round(v)}°`;
 const px = (v) => `${Math.round(v)}px`;
 
 const range = (label, key, min, max, step, format, reset) => ['range', { label, key, min, max, step, format, reset }];
+const withVisibility = ([kind, config], visible) => [kind, { ...config, visible }];
 
 export const SECTIONS = [
   {
@@ -99,10 +101,13 @@ export const SECTIONS = [
   {
     id: 'audio',
     title: 'Audio y velocidad',
+    hint: 'Por encima de 100% se aplica un limitador para evitar que el sonido sature.',
     types: ['video', 'audio'],
     defaults: { ...AUDIO, ...TIMING },
     fields: [
-      range('Volumen', 'volume', 0, 1, 0.01, pct, 1),
+      withVisibility(range('Volumen', 'volume', 0, MAX_VOLUME, 0.01, pct, 1), (clip) => !clip.audioDetached),
+      ['button', { label: 'Audio', text: 'Separar audio del video', command: 'detachAudio', visible: (clip) => clip.type === 'video' && !clip.audioDetached }],
+      ['note', { label: 'Audio', text: 'Separado en una pista de audio. Selecciona ese clip para editar su volumen.', visible: (clip) => Boolean(clip.audioDetached) }],
       ['select', { label: 'Velocidad', key: 'speed', command: 'speed', options: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4].map((v) => ({ value: v, label: `${v}x` })) }],
     ],
   },

@@ -1,18 +1,19 @@
 import { getTrack, projectDuration } from '../core/timeline.js';
-import { fadeFactor } from '../engine/effects.js';
+import { fadeFactor, clipVolume } from '../engine/effects.js';
+import { createLimiter } from '../engine/audioLimiter.js';
 
 /** Lista de fragmentos de audio a mezclar (clips de audio y el sonido de los clips de video). */
 export function buildAudioSchedule(project) {
   return project.clips
     .filter((clip) => clip.type === 'audio' || clip.type === 'video')
-    .filter((clip) => !getTrack(project, clip.trackId)?.muted && (clip.volume ?? 1) > 0)
+    .filter((clip) => !getTrack(project, clip.trackId)?.muted && clipVolume(clip) > 0)
     .map((clip) => ({
       clipId: clip.id,
       assetId: clip.assetId,
       when: clip.start,
       offset: clip.offset,
       duration: clip.duration,
-      gain: clip.volume ?? 1,
+      gain: clipVolume(clip),
       speed: clip.speed ?? 1,
       fadeIn: clip.fadeIn ?? 0,
       fadeOut: clip.fadeOut ?? 0,
@@ -51,6 +52,7 @@ export async function renderAudioMix(project, { sampleRate = 48000, channels = 2
   const length = Math.ceil(projectDuration(project) * sampleRate);
   const ctx = new OfflineAudioContext(channels, length, sampleRate);
   const buffers = new Map();
+  const limiter = createLimiter(ctx, ctx.destination);
 
   const decode = (asset) => {
     if (!buffers.has(asset.id)) {
@@ -71,7 +73,7 @@ export async function renderAudioMix(project, { sampleRate = 48000, channels = 2
     source.buffer = buffer;
     source.playbackRate.value = entry.speed;
     applyGainEnvelope(gain.gain, entry);
-    source.connect(gain).connect(ctx.destination);
+    source.connect(gain).connect(limiter);
     // La duración de start() se mide en segundos de la fuente.
     source.start(entry.when, entry.offset, entry.duration * entry.speed);
     scheduled += 1;

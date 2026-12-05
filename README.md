@@ -15,7 +15,8 @@ Editor de video **ligero y rápido que funciona 100% en el navegador**. Tus arch
 - **Imagen y video**: escala, rotación, voltear H/V, opacidad, encaje (ajustar / rellenar / estirar), esquinas redondeadas y filtros de color (brillo, contraste, saturación, blanco y negro, sepia, desenfoque).
 - **Fundidos** de entrada y salida (imagen, sonido y texto).
 - **Velocidad** de 0.25x a 4x en clips de video y audio (el clip se alarga o acorta en el timeline).
-- **Volumen** por clip; silenciar/ocultar pistas.
+- **Volumen hasta 400%** por clip, con un limitador de saturación suave para que el sonido no se recorte (igual en vista previa y exportación); silenciar/ocultar pistas.
+- **Separar audio y video**: botón "Separar audio del video" en el inspector; el sonido pasa a un clip de audio independiente en su propia pista, que se puede mover, recortar o borrar por separado.
 - **Inspector por secciones** plegables con "Restablecer" por sección y doble clic en un deslizador para volver a su valor por defecto.
 - **Vista previa** en tiempo real sobre `<canvas>` con el mismo renderizador que la exportación.
 - **Deshacer/rehacer** ilimitado (100 pasos), con un solo paso por gesto de arrastre.

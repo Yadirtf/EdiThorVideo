@@ -5,7 +5,7 @@
  */
 const MAX_IDLE_ELEMENTS = 6;
 
-export function createElementPool({ onFrameReady = () => {} } = {}) {
+export function createElementPool({ onFrameReady = () => {}, onRelease = () => {} } = {}) {
   const media = new Map();
   const images = new Map();
 
@@ -23,7 +23,7 @@ export function createElementPool({ onFrameReady = () => {} } = {}) {
   function mediaFor(clip, asset) {
     let el = media.get(clip.id);
     if (!el || el.dataset.assetId !== asset.id) {
-      el?.pause();
+      if (el) release(clip.id, el);
       el = createMediaElement(clip, asset);
       media.set(clip.id, el);
     }
@@ -45,6 +45,7 @@ export function createElementPool({ onFrameReady = () => {} } = {}) {
   }
 
   function release(clipId, el) {
+    onRelease(el);
     el.pause();
     el.removeAttribute('src');
     el.load();

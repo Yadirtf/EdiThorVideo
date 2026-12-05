@@ -125,3 +125,19 @@ describe('autoguardado', () => {
     expect(onStatus).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'saved' }));
   });
 });
+
+import { toSnapshot as snapshotOf, fromSnapshot as projectFrom } from '../src/persistence/snapshot.js';
+import { detachAudio as detach } from '../src/core/timeline.js';
+import { sampleProject as sample } from './fixtures.js';
+
+describe('compatibilidad del formato guardado con audio separado y volumen extra', () => {
+  it('conserva audioDetached y volúmenes > 100% al guardar y abrir', () => {
+    const { project, videoClip } = sample();
+    const { project: next, audioClipId } = detach(project, videoClip.id);
+    const loud = { ...next, clips: next.clips.map((c) => (c.id === audioClipId ? { ...c, volume: 3.5 } : c)) };
+    const snapshot = JSON.parse(JSON.stringify(snapshotOf(loud)));
+    const restored = projectFrom(snapshot, () => new Blob(['x']), () => 'blob:x').project;
+    expect(restored.clips.find((c) => c.id === videoClip.id).audioDetached).toBe(true);
+    expect(restored.clips.find((c) => c.id === audioClipId).volume).toBe(3.5);
+  });
+});

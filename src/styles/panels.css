@@ -129,3 +129,5 @@
 .guide { position: absolute; background: #ff4d6d; pointer-events: none; }
 .guide--v { left: 50%; top: 0; bottom: 0; width: 1px; }
 .guide--h { top: 50%; left: 0; right: 0; height: 1px; }
+.field__note { grid-column: 2 / -1; color: var(--text-muted); font-size: 11px; }
+.field .btn--block { grid-column: 2 / -1; height: 30px; }
