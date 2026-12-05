@@ -4,6 +4,8 @@ import { clipEnd, clipSpeed, sourceTimeAt } from '../core/project.js';
 import { renderFrame } from './renderer.js';
 import { fadeFactor } from './effects.js';
 import { createElementPool } from './elementPool.js';
+import { createAudioGraph } from './audioGraph.js';
+import { clipVolume } from './effects.js';
 
 const DRIFT_TOLERANCE = 0.25;
 const SEEK_TOLERANCE = 0.05;
@@ -27,7 +29,8 @@ export function createPlayback({ canvas, getProject, onTime = () => {}, onStateC
   let frameRequest = 0;
   let renderQueued = false;
 
-  const pool = createElementPool({ onFrameReady: () => !playing && requestRender() });
+  const audio = createAudioGraph();
+  const pool = createElementPool({ onFrameReady: () => !playing && requestRender(), onRelease: audio.release });
 
   function getVisual(clip) {
     const asset = getProject().assets[clip.assetId];
@@ -45,11 +48,11 @@ export function createPlayback({ canvas, getProject, onTime = () => {}, onStateC
     if (!asset) return;
     const el = pool.mediaFor(clip, asset);
     const target = sourceTimeAt(clip, active ? time : clip.start);
-    el.volume = clamp((clip.volume ?? 1) * (active ? fadeFactor(clip, time) : 1), 0, 1);
+    const muted = Boolean(getTrack(project, clip.trackId)?.muted);
+    audio.setVolume(el, muted ? 0 : clipVolume(clip) * (active ? fadeFactor(clip, time) : 1));
     // Sin corrección de tono, igual que en la exportación (que remuestrea el audio).
     el.preservesPitch = false;
     if (el.playbackRate !== clipSpeed(clip)) el.playbackRate = clipSpeed(clip);
-    el.muted = Boolean(getTrack(project, clip.trackId)?.muted);
     if (active && playing) {
       if (el.paused) {
         if (Math.abs(el.currentTime - target) > SEEK_TOLERANCE) el.currentTime = target;
@@ -115,6 +118,7 @@ export function createPlayback({ canvas, getProject, onTime = () => {}, onStateC
     if (projectDuration(getProject()) <= 0) return;
     if (time >= last - 1e-3) time = 0;
     playing = true;
+    audio.resume();
     clockBase = { time, now: performance.now() };
     onStateChange(true);
     frameRequest = requestAnimationFrame(tick);

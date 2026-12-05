@@ -8,12 +8,13 @@ export function renderClipElement(existing, clip, asset, { pxPerSecond, selected
   el.classList.toggle('is-selected', selected);
   const name = clip.type === 'text' ? clip.text.split('\n')[0] || 'Texto' : asset?.name ?? '';
   const speed = clip.speed && clip.speed !== 1 ? ` · ${clip.speed}x` : '';
-  el.querySelector('.clip__label').textContent = `${name}${speed}`;
+  const muted = clip.audioDetached ? ' · sin audio' : '';
+  el.querySelector('.clip__label').textContent = `${name}${speed}${muted}`;
   return el;
 }
 
 function createClipElement(clip, asset) {
-  const style = asset?.thumbnail ? { backgroundImage: `url(${asset.thumbnail})` } : {};
+  const style = asset?.thumbnail && clip.type !== 'audio' ? { backgroundImage: `url(${asset.thumbnail})` } : {};
   return h(
     'div',
     { class: `clip clip--${clip.type}`, dataset: { clipId: clip.id }, style },

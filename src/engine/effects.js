@@ -23,3 +23,6 @@ export function filterString(clip, pixelScale = 1) {
   if (clip.blur > 0) parts.push(`blur(${clip.blur * pixelScale}px)`);
   return parts.length ? parts.join(' ') : 'none';
 }
+
+/** Volumen efectivo del sonido propio del clip (0 si el audio de un video se separó a otra pista). */
+export const clipVolume = (clip) => (clip.audioDetached ? 0 : (clip.volume ?? 1));

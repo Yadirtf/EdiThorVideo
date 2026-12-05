@@ -39,13 +39,8 @@ export function createCommands({ project, ui, events, playback }) {
     const draft = createTextClip(null, now(), preset?.props);
     // El texto aparece justo en el cabezal: si las pistas de texto están ocupadas ahí, se crea una nueva.
     project.set((p) => {
-      let next = p;
-      let track = tl.findFreeTrack(next, 'text', draft.start, draft.duration);
-      if (!track) {
-        next = tl.addTrack(next, 'text');
-        [track] = next.tracks;
-      }
-      return tl.addClip(next, { ...draft, trackId: track.id });
+      const placed = tl.ensureFreeTrack(p, 'text', 'text', draft.start, draft.duration);
+      return tl.addClip(placed.project, { ...draft, trackId: placed.track.id });
     });
     select(draft.id);
   }
@@ -94,6 +89,20 @@ export function createCommands({ project, ui, events, playback }) {
     project.endGesture();
   }
 
+  /** Separa el audio de un clip de video en su propia pista y selecciona el nuevo clip de audio. */
+  function detachAudio(clipId) {
+    let audioClipId = null;
+    project.set((p) => {
+      const result = tl.detachAudio(p, clipId);
+      audioClipId = result.audioClipId;
+      return result.project;
+    });
+    if (audioClipId) {
+      select(audioClipId);
+      notify('Audio separado en su propia pista', 'success');
+    }
+  }
+
   /** Cierra una edición continua pendiente (p. ej. al cambiar de clip en el inspector). */
   const endEdit = () => project.endGesture();
 
@@ -120,6 +129,7 @@ export function createCommands({ project, ui, events, playback }) {
     endEdit,
     setSpeed,
     resetProps,
+    detachAudio,
     updateSettings,
     toggleTrack,
     addTrack,

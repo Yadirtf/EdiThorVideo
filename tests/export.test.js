@@ -95,3 +95,41 @@ describe('gainEnvelope', () => {
     expect(first.value).toBeCloseTo(0.5);
   });
 });
+
+import { detachAudio } from '../src/core/timeline.js';
+
+describe('volumen extra y audio separado en la mezcla', () => {
+  it('permite ganancias por encima de 1', () => {
+    const { project, videoClip } = sampleProject();
+    const loud = updateClip(project, videoClip.id, { volume: 3 });
+    expect(buildAudioSchedule(loud).find((e) => e.clipId === videoClip.id).gain).toBe(3);
+  });
+
+  it('el video separado no suena dos veces: sólo su clip de audio', () => {
+    const { project, videoClip } = sampleProject();
+    const { project: next, audioClipId } = detachAudio(project, videoClip.id);
+    const ids = buildAudioSchedule(next).map((e) => e.clipId);
+    expect(ids).not.toContain(videoClip.id);
+    expect(ids).toContain(audioClipId);
+  });
+});
+
+import { softClip, limiterCurve } from '../src/engine/audioLimiter.js';
+
+describe('limitador', () => {
+  it('no altera la señal normal', () => {
+    expect(softClip(0.5)).toBe(0.5);
+    expect(softClip(-0.8)).toBe(-0.8);
+  });
+  it('nunca supera 1 aunque la entrada sea muy alta', () => {
+    expect(softClip(4)).toBeLessThan(1);
+    expect(softClip(4)).toBeGreaterThan(0.99);
+    expect(softClip(-3)).toBeGreaterThan(-1);
+  });
+  it('la curva es monótona y simétrica', () => {
+    const curve = limiterCurve(101);
+    expect(curve[50]).toBeCloseTo(0);
+    expect(curve[0]).toBeCloseTo(-curve[100]);
+    for (let i = 1; i < curve.length; i += 1) expect(curve[i]).toBeGreaterThanOrEqual(curve[i - 1]);
+  });
+});

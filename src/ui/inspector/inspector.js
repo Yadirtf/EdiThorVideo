@@ -6,15 +6,18 @@ import { FIELD_FACTORIES } from './fields.js';
 
 const TYPE_TITLE = { video: 'Clip de video', image: 'Imagen', audio: 'Clip de audio', text: 'Texto' };
 const collapsed = new Set(['color']);
+const buildKey = (clip) => `${clip.id}:${Boolean(clip.audioDetached)}`;
 
 /** Crea el manejador de cambios de un campo: la mayoría editan propiedades; algunos usan un comando propio. */
 function inputHandler(clipId, config, commands) {
   if (config.command === 'speed') return (patch) => commands.setSpeed(clipId, patch.speed);
+  if (config.command === 'detachAudio') return () => commands.detachAudio(clipId);
   return (patch, live) => commands.updateClip(clipId, patch, { live });
 }
 
 function buildSection(section, clip, commands) {
-  const fields = section.fields.map(([kind, config]) => FIELD_FACTORIES[kind](config, inputHandler(clip.id, config, commands)));
+  const visible = section.fields.filter(([, config]) => config.visible?.(clip) ?? true);
+  const fields = visible.map(([kind, config]) => FIELD_FACTORIES[kind](config, inputHandler(clip.id, config, commands)));
   const reset = section.resettable === false
     ? null
     : h('button', {
@@ -48,7 +51,7 @@ export function mountInspector(container, { state, commands }) {
     const sections = SECTIONS.filter((s) => s.types.includes(clip.type)).map((s) => buildSection(s, clip, commands));
     const info = h('p', { class: 'inspector__info' });
     body.replaceChildren(h('h3', { class: 'inspector__type' }, TYPE_TITLE[clip.type]), info, ...sections.map((s) => s.el));
-    current = { id: clip.id, fields: sections.flatMap((s) => s.fields), info };
+    current = { id: clip.id, key: buildKey(clip), fields: sections.flatMap((s) => s.fields), info };
   }
 
   function render() {
@@ -58,7 +61,8 @@ export function mountInspector(container, { state, commands }) {
       body.replaceChildren(h('p', { class: 'panel__empty' }, 'Selecciona un clip en el timeline o haz clic sobre él en la vista previa para editar sus propiedades.'));
       return;
     }
-    if (clip.id !== current.id) build(clip);
+    // Se reconstruye al cambiar de clip o cuando cambia qué campos son visibles.
+    if (buildKey(clip) !== current.key) build(clip);
     const speed = clip.speed && clip.speed !== 1 ? ` · ${clip.speed}x` : '';
     current.info.textContent = `Inicio ${formatTime(clip.start)} · Duración ${formatTime(clip.duration)}${speed}`;
     current.fields.forEach((f) => f.sync(clip));

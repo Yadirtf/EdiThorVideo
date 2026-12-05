@@ -130,6 +130,19 @@ export function backgroundField({ label = 'Fondo' }, onInput) {
   };
 }
 
+/** Botón que ejecuta un comando sobre el clip (p. ej. separar audio). */
+export function buttonField({ label, text }, onInput) {
+  return {
+    el: row(label, h('button', { type: 'button', class: 'btn btn--block', onClick: () => onInput(null, false) }, text)),
+    sync: () => {},
+  };
+}
+
+/** Texto informativo. */
+export function noteField({ label, text }) {
+  return { el: row(label, h('span', { class: 'field__note' }, text)), sync: () => {} };
+}
+
 export const FIELD_FACTORIES = {
   range: rangeField,
   number: numberField,
@@ -140,4 +153,6 @@ export const FIELD_FACTORIES = {
   toggles: togglesField,
   actions: actionsField,
   background: backgroundField,
+  button: buttonField,
+  note: noteField,
 };

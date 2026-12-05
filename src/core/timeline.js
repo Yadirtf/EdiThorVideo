@@ -1,5 +1,6 @@
 import { uid } from './ids.js';
 import { clamp } from './time.js';
+import { defaultsFor } from './clipProps.js';
 import { TRACK_ACCEPTS, MIN_CLIP_DURATION, clipEnd, sourceLimit, createTrack, clipSpeed } from './project.js';
 
 /* Operaciones puras sobre el proyecto: reciben un proyecto y devuelven uno nuevo. */
@@ -154,4 +155,40 @@ export function findFreeTrack(project, clipType, start, duration) {
 /** Tiempos de borde de todos los clips (para el imán/snap). */
 export function edgeTimes(project, ignoreId) {
   return project.clips.filter((c) => c.id !== ignoreId).flatMap((c) => [c.start, clipEnd(c)]);
+}
+
+/** Pista compatible libre en ese intervalo; si no hay, crea una nueva del tipo indicado. */
+export function ensureFreeTrack(project, trackKind, clipType, start, duration) {
+  const free = findFreeTrack(project, clipType, start, duration);
+  if (free) return { project, track: free };
+  const next = addTrack(project, trackKind);
+  const created = next.tracks.find((t) => !project.tracks.includes(t));
+  return { project: next, track: created };
+}
+
+/**
+ * Separa el sonido de un clip de video en un clip de audio independiente (mismo archivo,
+ * mismos tiempos, volumen, velocidad y fundidos) en una pista de audio libre.
+ * El video queda sin sonido propio (`audioDetached`).
+ */
+export function detachAudio(project, clipId) {
+  const clip = getClip(project, clipId);
+  if (!clip || clip.type !== 'video' || clip.audioDetached) return { project, audioClipId: null };
+  const placed = ensureFreeTrack(project, 'audio', 'audio', clip.start, clip.duration);
+  const audioClip = {
+    ...defaultsFor('audio'),
+    id: uid('clip'),
+    type: 'audio',
+    assetId: clip.assetId,
+    trackId: placed.track.id,
+    start: clip.start,
+    duration: clip.duration,
+    offset: clip.offset,
+    volume: clip.volume ?? 1,
+    speed: clip.speed ?? 1,
+    fadeIn: clip.fadeIn ?? 0,
+    fadeOut: clip.fadeOut ?? 0,
+  };
+  const withVideo = replaceClip(placed.project, { ...clip, audioDetached: true });
+  return { project: { ...withVideo, clips: [...withVideo.clips, audioClip] }, audioClipId: audioClip.id };
 }

@@ -17,6 +17,8 @@ project = {
 - `offset`: punto de entrada dentro del archivo fuente. El tiempo fuente en el instante `t` es `offset + (t - start)`.
 - `x`, `y`: desplazamiento relativo al lienzo (−0.5 … 0.5). `scale`: sobre el modo de encaje (`fit`).
 - `speed`: segundos de fuente por segundo de timeline. Tiempo fuente = `offset + (t - start) * speed`.
+- `audioDetached` (opcional, sólo video): el sonido se separó a un clip de audio; el video ya no suena.
+  Proyectos guardados antes de esta opción siguen abriéndose igual (si falta, se considera `false`).
 - Las propiedades editables y sus valores por defecto están en `core/clipProps.js`, agrupadas por capacidad
   (transformar, encuadre, color, fundidos, audio, velocidad, estilo de texto).
 - Una pista no admite clips solapados (`findFreeStart` busca el hueco libre más cercano).
@@ -32,7 +34,9 @@ project = {
 | `core/textPresets.js` | Plantillas de texto y fuentes disponibles. |
 | `engine/renderer.js` | Compone un fotograma en un canvas a partir de cualquier fuente dibujable. |
 | `engine/boxes.js`, `engine/hitTest.js` | Caja (centro, tamaño, rotación) de cada clip y detección del clip bajo el puntero; compartidas por el dibujo y la vista previa. |
-| `engine/effects.js` | Fundidos y cadena de filtros de color. |
+| `engine/effects.js` | Fundidos, cadena de filtros de color y volumen efectivo de cada clip. |
+| `engine/audioLimiter.js` | Limitador de saturación suave (WaveShaper) compartido por vista previa y exportación. |
+| `engine/audioGraph.js` | Enruta los elementos de la vista previa por Web Audio para permitir volumen > 100%. |
 | `ui/previewOverlay.js`, `ui/transformMath.js` | Manipulación directa (mover, escalar, rotar) en la vista previa. |
 | `ui/inspector/schema.js` | Esquema declarativo de secciones y campos del inspector. |
 | `engine/playback.js` | Reloj maestro, sincronización de `<video>/<audio>` (corrige deriva > 250 ms), precarga de clips próximos. |
